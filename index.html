@@ -1660,7 +1660,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.6 · 50 capítulos · v23.6</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.7 · 50 capítulos · v23.7</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -3099,7 +3099,7 @@ createScreen=function(){
   });
   window.scrollTo({top:0});
 };
-window.collCount=collCount; window.COLLECTIBLES=COLLECTIBLES; window.lifeSheet=lifeSheet;
+window.collCount=collCount; window.COLLECTIBLES=COLLECTIBLES; window.lifeSheet=lifeSheet; window.lootTotal=lootTotal; window.LOOT_PRICE=LOOT_PRICE; window.SHOP_POOL=SHOP_POOL; window.ensureSys=ensureSys;
 if(!S)startScreen();
 })();
 </script>
@@ -8742,6 +8742,7 @@ renderScene=function(o){
   }catch(e){}
 };
 
+window.BAG_ICONS=BAG_ICONS;
 console.log("%c✨ Vida de Aventurero — v18.2 integral activa (Audio v8, Zonas v10, Ranuras v11, Mochila, Reputación y Dado +0.5s)","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
@@ -11804,6 +11805,135 @@ try{
   if(typeof charSheet==="function"){ const _ch235=charSheet; charSheet=function(){ ensureWorn(); _ch235(); }; }
 }catch(e){}
 console.log("%c💍 Vida de Aventurero — v23.5 activa","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+<script>
+/* ===== v23.7: mercado y tienda errante con tarjetas por categoría, no una lista plana ===== */
+(function(){
+"use strict";
+if(!document.getElementById("mkStyle237")){
+  const st=document.createElement("style");
+  st.id="mkStyle237";
+  st.textContent=".mk-sec{margin:12px 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#7a5230;border-bottom:1px dashed #d8c08a;padding-bottom:3px}.mk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 4px}.mk-card{display:flex;flex-direction:column;gap:2px;text-align:left;background:#fdf3d8;border:1px solid #d8c08a;border-radius:12px;padding:9px;cursor:pointer;font:inherit;color:inherit;width:100%;box-sizing:border-box}.mk-card:active{transform:scale(.98)}.mk-card svg{width:28px;height:28px}.mk-card .mk-name{font-weight:700;font-size:14px;line-height:1.2}.mk-card .mk-rar{font-size:10px;text-transform:uppercase;letter-spacing:.06em;opacity:.65}.mk-card .mk-stat{font-size:12px;color:#6b543a;line-height:1.25}.mk-card .mk-price{font-weight:700;color:#8a6d1f;font-size:13px}.mk-card .mk-badge{font-size:11px;font-weight:700;color:#3e6b2f}.mk-card .mk-badge.off{color:#8a8378}.mk-card.off{opacity:.55;cursor:not-allowed}.mk-row{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 4px}.mk-row .mk-card{flex:1;min-width:140px}";
+  document.head.appendChild(st);
+}
+const ARM_RAR237={cuero:"comun",cota:"poco_comun",placas:"raro",dragon:"epico"};
+function mkRarColor(r){ return (typeof RARITIES!=="undefined"&&RARITIES[r])?RARITIES[r].color:"#8a8378"; }
+function mkRarName(r){ return (typeof RARITIES!=="undefined"&&RARITIES[r])?RARITIES[r].name:"Común"; }
+function mkIcon(id){ return (typeof BAG_ICONS!=="undefined"&&BAG_ICONS[id])?BAG_ICONS[id]:BAG_ICONS.objeto; }
+
+window.buyMarket=function(kind,id){
+  try{
+    if(!S) return;
+    if(kind==="weapon"){
+      const w=WEAPONS.find(x=>x.id===id); if(!w) return;
+      if(S.weapon===id||S.gold<w.price) return;
+      fx.gold(-w.price); S.weapon=w.id;
+      pendingNotes.push(`<span class="fx gold">Equipas: ${esc(w.name)}.</span>`);
+    }else if(kind==="armor"){
+      const a=ARMORS.find(x=>x.id===id); if(!a) return;
+      if(S.armor===id||S.gold<a.price) return;
+      fx.gold(-a.price); S.armor=a.id;
+      pendingNotes.push(`<span class="fx gold">Te pones: ${esc(a.name)}.</span>`);
+    }else if(kind==="item"){
+      const it=SHOP_ITEMS.find(x=>x.id===id); if(!it) return;
+      if(id==="amuleto"&&(S.items.amuleto||0)>0) return;
+      if(S.gold<it.price) return;
+      fx.gold(-it.price); fx.addItem(it.id);
+      if(it.id==="amuleto") pendingNotes.push(`<span class="fx gold">Amuleto de la suerte en tu mochila. Equípalo ahí para ganar +2 Suerte mientras lo lleves.</span>`);
+    }else if(kind==="sellWeapon"){
+      const w=weaponObj(); if(!w||!(w.price>0)) return;
+      const pr=Math.floor(w.price/2), nm=w.name;
+      S.weapon="puños"; fx.gold(pr);
+      pendingNotes.push(`<span class="fx gold">Vendes ${esc(nm)} por ${pr} de oro. Bruna ni parpadea: «Otro día, otra espada.»</span>`);
+    }else if(kind==="sellArmor"){
+      const a=armorObj(); if(!a||!(a.price>0)) return;
+      const pr=Math.floor(a.price/2), nm=a.name;
+      S.armor="ropa"; fx.gold(pr);
+      pendingNotes.push(`<span class="fx gold">Vendes ${esc(nm)} por ${pr} de oro.</span>`);
+    }else if(kind==="sellLoot"){
+      const lt=lootTotal(1); if(lt<=0) return;
+      fx.gold(lt); for(const k in LOOT_PRICE)S.items[k]=0;
+      pendingNotes.push(`<span class="fx gold">Botín vendido por ${lt} de oro. Bruna asiente: «Buena caza, ${S.gender==="mujer"?"cazadora":"cazador"}.»</span>`);
+    }else if(kind==="despensa"){
+      if(S.gold<20) return;
+      fx.gold(-20); S.items.racion=(S.items.racion||0)+3;
+      pendingNotes.push(`<span class="fx good">Despensa comprada: 3 raciones en la mochila.</span>`);
+    }
+    marketScene();
+  }catch(e){}
+};
+
+window.marketScene=function(){
+  try{ ensureGear(); }catch(e){}
+  const w=weaponObj(), a=armorObj();
+  const wRar=id=>(typeof WRAR!=="undefined"&&WRAR[id])||"comun";
+  const wCards=WEAPONS.slice(1).map(x=>{
+    const own=S.weapon===x.id, afford=S.gold>=x.price, r=wRar(x.id);
+    return `<button type="button" class="mk-card ${own||!afford?"off":""}" ${own||!afford?"disabled":""} onclick="buyMarket('weapon','${x.id}')"><span class="mk-ic">${BAG_ICONS.espada}</span><span class="mk-name" style="color:${mkRarColor(r)}">${esc(x.name)}</span><span class="mk-rar">${esc(mkRarName(r))}</span><span class="mk-stat">Daño ${x.dmg} · la tuya: ${w.dmg}</span><span class="mk-price">${x.price} oro</span>${own?`<span class="mk-badge">Equipada ✓</span>`:!afford?`<span class="mk-badge off">No te alcanza</span>`:""}</button>`;
+  }).join("");
+  const aCards=ARMORS.slice(1).map(x=>{
+    const own=S.armor===x.id, afford=S.gold>=x.price, r=ARM_RAR237[x.id]||"comun";
+    return `<button type="button" class="mk-card ${own||!afford?"off":""}" ${own||!afford?"disabled":""} onclick="buyMarket('armor','${x.id}')"><span class="mk-ic">${BAG_ICONS.armadura}</span><span class="mk-name" style="color:${mkRarColor(r)}">${esc(x.name)}</span><span class="mk-rar">${esc(mkRarName(r))}</span><span class="mk-stat">Defensa +${x.def} · la tuya: +${a.def}</span><span class="mk-price">${x.price} oro</span>${own?`<span class="mk-badge">Puesta ✓</span>`:!afford?`<span class="mk-badge off">No te alcanza</span>`:""}</button>`;
+  }).join("");
+  const iCards=SHOP_ITEMS.map(it=>{
+    const has=(S.items[it.id]||0), afford=S.gold>=it.price;
+    const amuDone=it.id==="amuleto"&&has>0;
+    const ic=it.id==="pocion_m"?"pocion":it.id;
+    return `<button type="button" class="mk-card ${amuDone||!afford?"off":""}" ${amuDone||!afford?"disabled":""} onclick="buyMarket('item','${it.id}')"><span class="mk-ic">${mkIcon(ic)}</span><span class="mk-name">${esc(it.name)}</span><span class="mk-stat">${esc(it.desc)}${has>0?` · Tienes: ${has}`:""}</span><span class="mk-price">${it.price} oro</span>${amuDone?`<span class="mk-badge">Ya tienes uno · equípalo en tu Mochila</span>`:""}</button>`;
+  }).join("");
+  const lt=lootTotal(1);
+  renderScene({cap:"Mercado",art:"mercado",title:"Mercado de Piedralta",
+    html:`<p>La tendera, una enana llamada Bruna, golpea el mostrador: <span class="flavor">«Mira, toca, pero paga. El héroe muerto no me sirve de cliente.»</span></p>
+    <p class="flavor">Llevas <b>${S.gold} de oro</b> · Arma: <b>${esc(w.name)} (daño ${w.dmg})</b> · Armadura: <b>${esc(a.name)} (def. +${a.def})</b></p>
+    <div class="mk-sec">⚔️ Armas</div><div class="mk-grid">${wCards}</div>
+    <div class="mk-sec">🛡️ Armaduras</div><div class="mk-grid">${aCards}</div>
+    <div class="mk-sec">🧪 Pociones y regalos</div><div class="mk-grid">${iCards}</div>
+    <div class="mk-sec">💰 Vender</div><div class="mk-row">
+      <button type="button" class="mk-card ${lt<=0?"off":""}" ${lt<=0?"disabled":""} onclick="buyMarket('sellLoot','x')"><span class="mk-ic">${BAG_ICONS.oro}</span><span class="mk-name">Vender todo tu botín</span><span class="mk-stat">${lt>0?`Te pagan ${lt} de oro por tus trofeos`:"No llevas botín: gana combates y vuelve"}</span></button>
+      <button type="button" class="mk-card ${!(w.price>0)?"off":""}" ${!(w.price>0)?"disabled":""} onclick="buyMarket('sellWeapon','x')"><span class="mk-ic">${BAG_ICONS.espada}</span><span class="mk-name">Vender tu arma: ${esc(w.name)}</span><span class="mk-stat">${w.price>0?`Te dan ${Math.floor(w.price/2)} de oro · vuelves a Puños y valor`:"Ya llevas Puños y valor, nada que vender"}</span></button>
+      <button type="button" class="mk-card ${!(a.price>0)?"off":""}" ${!(a.price>0)?"disabled":""} onclick="buyMarket('sellArmor','x')"><span class="mk-ic">${BAG_ICONS.armadura}</span><span class="mk-name">Vender tu armadura: ${esc(a.name)}</span><span class="mk-stat">${a.price>0?`Te dan ${Math.floor(a.price/2)} de oro · vuelves a Ropa de viaje`:"Ya llevas Ropa de viaje, nada que vender"}</span></button>
+      <button type="button" class="mk-card ${S.gold<20?"off":""}" ${S.gold<20?"disabled":""} onclick="buyMarket('despensa','x')"><span class="mk-ic">${BAG_ICONS.comida}</span><span class="mk-name">Despensa de viaje · 20 oro</span><span class="mk-stat">3 raciones para no pasar hambre en el camino</span></button>
+    </div>
+    <div class="mk-sec">💍 Accesorios</div><div class="mk-row">
+      <button type="button" class="mk-card" onclick="gearShopScene('all')"><span class="mk-ic">💍</span><span class="mk-name">Accesorios, anillos, amuletos y prendas</span><span class="mk-stat">Equipa anillos, amuletos, capas, botas y guantes que mejoran tus atributos</span></button>
+    </div>`,
+    choices:[{t:"Salir del mercado",fn:townScene}]});
+};
+
+window.buyWander=function(id){
+  try{
+    if(!S||!S.flags.shopNow) return;
+    const o=SHOP_POOL.find(x=>x.id===id); if(!o) return;
+    if(o.price>0&&S.gold<o.price) return;
+    if(o.price>0)fx.gold(-o.price);
+    o.fn();
+    if(o.once)S.flags["bought_"+o.id]=true;
+    S.flags.shopNow.offers=S.flags.shopNow.offers.filter(x=>x!==id);
+    pendingNotes.push(`<span class="fx gold">Trato cerrado: ${esc(o.t)}. Estas ofertas no vuelven: cuando te vayas, la tienda se desvanece.</span>`);
+    wanderingShop();
+  }catch(e){}
+};
+window.wanderingShop=function(){
+  ensureSys();
+  if(!S.flags.shopNow){
+    const types={errante:{name:"Mercader errante",art:"mercado",txt:"Un carro con campanillas aparece tras una curva que jurarías que antes era recta."},misterioso:{name:"Vendedor misterioso",art:"luna",txt:"No tiene sombra, pero tiene precios. La capucha le tapa la cara y las intenciones."},buhonero:{name:"Buhonero del valle",art:"mercado",txt:"Un buhonero con más bolsillos que dedos y una sonrisa que es puro inventario."}};
+    const ty=pickOne(Object.keys(types));
+    const pool=SHOP_POOL.filter(o=>!(o.once&&S.flags["bought_"+o.id]));
+    const picks=[]; const copy=pool.slice();
+    while(picks.length<3&&copy.length){ picks.push(copy.splice(Math.floor(Math.random()*copy.length),1)[0].id); }
+    S.flags.shopNow={type:ty,offers:picks};
+  }
+  const info={errante:{name:"Mercader errante",art:"mercado",txt:"Un carro con campanillas aparece tras una curva que jurarías que antes era recta."},misterioso:{name:"Vendedor misterioso",art:"luna",txt:"No tiene sombra, pero tiene precios. La capucha le tapa la cara y las intenciones."},buhonero:{name:"Buhonero del valle",art:"mercado",txt:"Un buhonero con más bolsillos que dedos y una sonrisa que es puro inventario."}}[S.flags.shopNow.type];
+  const cards=S.flags.shopNow.offers.map(id=>{ const o=SHOP_POOL.find(x=>x.id===id); if(!o)return "";
+    const afford=!o.price||S.gold>=o.price;
+    return `<button type="button" class="mk-card ${afford?"":"off"}" ${afford?"":"disabled"} onclick="buyWander('${id}')"><span class="mk-ic">${BAG_ICONS.objeto}</span><span class="mk-name">${esc(o.t)}</span><span class="mk-stat">${esc(o.sub)}</span><span class="mk-price">${o.price>0?o.price+" oro":"Te compra el botín"}</span>${o.once?`<span class="mk-badge">OFERTA ÚNICA</span>`:""}</button>`;
+  }).join("");
+  renderScene({cap:"Tienda errante",art:info.art,title:info.name,
+    html:`<p>${esc(info.txt)}</p><p class="flavor">Llevas <b>${S.gold} de oro</b>. Cada oferta es única: lo que no compres hoy, no existirá mañana.</p><div class="mk-sec">Ofertas de hoy</div><div class="mk-grid">${cards}</div>`,
+    choices:[{t:"Seguir tu camino",sub:"La tienda desaparece tras de ti, como si nunca hubiera estado",fn:()=>{delete S.flags.shopNow;homeScene();}}]});
+};
+console.log("%c🏪 Vida de Aventurero — v23.7 activa","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 </body>

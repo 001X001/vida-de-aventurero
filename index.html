@@ -1658,7 +1658,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:12px;font-weight:700;color:var(--ink-soft)">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_SAVEv11_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10 + Guardado v11</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:12px;font-weight:700;color:var(--ink-soft)">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_SAVEv11_AUTOSAVEv12_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10 + Guardado v11 + Autoguardado v12</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -6666,6 +6666,69 @@ try{
   };
 }catch(e){}
 console.log("%c💾 Vida de Aventurero — Guardado v11 activo","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+
+
+<script>
+/* ===== AUTOGUARDADO v12 =====
+   Por qué la app de calorías sí guarda al actualizar: sus datos viven en
+   localStorage del teléfono, separado del archivo index.html. Al subir una
+   versión nueva solo cambia el archivo, los datos quedan. El juego, en cambio,
+   guardaba solo en memoria de la pestaña, por eso se perdía. La v11 ya puso
+   las ranuras en localStorage; la v12 añade autoguardado: después de cada
+   decisión, combate y cambio de día, y cada 20 segundos, y al salir/cerrar. */
+(function(){
+"use strict";
+const LS_AUTO="vida-aventurero-autosave-v1";
+let autoTimer=null, lastAuto=0;
+function doAutoSave(reason){
+  try{
+    if(!S) return;
+    localStorage.setItem(LS_AUTO, serializeSave());
+    lastAuto=Date.now();
+  }catch(e){}
+}
+function scheduleAutoSave(){
+  clearTimeout(autoTimer);
+  autoTimer=setTimeout(()=>doAutoSave("accion"), 800);
+}
+// Autoguardar después de cada escena / combate / decisión
+["homeScene","renderScene","playerAttack","useSkill","usePotion","tryFlee","winCombat","applySave","loadFromSlot"].forEach(fn=>{
+  try{
+    if(typeof window[fn]==="function"){ const _f=window[fn]; window[fn]=function(){ const r=_f.apply(this,arguments); scheduleAutoSave(); return r; }; }
+  }catch(e){}
+});
+// Cada 20 segundos, si hay partida
+setInterval(()=>{ try{ if(S) doAutoSave("intervalo"); }catch(e){} }, 20000);
+// Al salir o al ocultar la pestaña
+try{
+  document.addEventListener("visibilitychange", ()=>{ if(document.hidden) doAutoSave("salida"); });
+  window.addEventListener("beforeunload", ()=>{ doAutoSave("cierre"); });
+  window.addEventListener("pagehide", ()=>{ doAutoSave("cierre"); });
+}catch(e){}
+// Mostrar el autoguardado en Cargar partida
+try{
+  const _ls=loadSheet;
+  loadSheet=function(){
+    _ls();
+    try{
+      const panel=document.getElementById("sheetPanel"); if(!panel) return;
+      if(panel.querySelector("#autoSaveRow")) return;
+      let info="Vacío";
+      try{ const raw=localStorage.getItem(LS_AUTO); if(raw){ const d=JSON.parse(raw); info=d.S.name+" · Nv. "+d.S.lvl+" · Día "+d.S.day+" · "+new Date(d.savedAt).toLocaleString("es"); } }catch(e){}
+      const row=document.createElement("div"); row.className="slot-row"; row.id="autoSaveRow";
+      row.innerHTML='<div class="grow"><b>Autoguardado</b><small>'+info+'</small></div>';
+      const b=document.createElement("button"); b.className="mini-btn solid"; b.textContent="Cargar";
+      b.disabled=info==="Vacío";
+      b.onclick=()=>{ try{ const raw=localStorage.getItem(LS_AUTO); if(raw) applySave(raw); }catch(e){} };
+      row.appendChild(b);
+      const first=panel.querySelector(".slot-row"); if(first) panel.insertBefore(row, first);
+    }catch(e){}
+  };
+}catch(e){}
+window.__autoSaveNow=doAutoSave;
+console.log("%c💾 Vida de Aventurero — Autoguardado v12 activo","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 

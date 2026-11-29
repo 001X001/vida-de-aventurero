@@ -1659,7 +1659,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v22.2 · 50 capítulos · v22.2</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23 · 50 capítulos · v23</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -11196,6 +11196,457 @@ try{
 }catch(e){}
 
 console.log("%c🛠️ Vida de Aventurero — v22.1 activa","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+<style>
+/* ===== v23: Sistema de Accesorios y Equipo Adicional ===== */
+.gear-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.gear-tab{min-height:38px;padding:5px 4px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);font-weight:800;font-size:12.5px;cursor:pointer}
+.gear-tab.sel{border-color:var(--gold);background:color-mix(in srgb,var(--gold-soft) 45%,transparent)}
+.gear-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 10px}
+.gear-slot{border:1.5px dashed var(--line);border-radius:12px;background:var(--surface2);padding:8px 6px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px}
+.gear-slot.on{border-style:solid;border-color:var(--gold);background:color-mix(in srgb,var(--gold-soft) 18%,var(--surface2))}
+.gear-slot svg{width:34px;height:34px}
+.gear-slot small{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft)}
+.gear-slot b{display:block;font-size:12.5px;line-height:1.2}
+.gear-slot .gdesc{font-size:11px;color:var(--ink-soft);font-weight:600;line-height:1.2}
+.gear-list{display:grid;gap:8px;margin-top:8px}
+.gear-card{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:9px 11px}
+.gear-card svg{width:36px;height:36px;flex:none}
+.gear-card .grow{flex:1;min-width:0}
+.gear-card b{display:block;font-size:14.5px;line-height:1.2}
+.gear-card small{display:block;color:var(--ink-soft);font-weight:600;font-size:12.5px;line-height:1.3;margin-top:2px}
+.gear-rar{display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding:1px 7px;border-radius:99px;border:1px solid currentColor;margin-left:5px;vertical-align:middle}
+.stat-cell .gplus{color:var(--gold);font-size:11px;font-weight:800;display:block}
+</style>
+
+<script>
+/* ===== v23: Accesorios y equipo adicional equipable ===== */
+(function(){
+"use strict";
+
+const GEAR_SLOTS={
+  ring:{label:"Anillo / Sello",empty:"Sin anillo"},
+  charm:{label:"Amuleto / Reliquia",empty:"Sin amuleto"},
+  garb:{label:"Capa / Botas / Guantes",empty:"Sin prenda"}
+};
+
+const GEAR_RAR={
+  poco_comun:["Poco común","#3e6b2f"],
+  raro:["Raro","#2f5d9e"],
+  epico:["Épico","#7a3a8c"],
+  legendario:["Legendario","#c8862a"]
+};
+
+const GEAR_ITEMS=[
+  /* --- Anillos y Sellos (ring) --- */
+  {id:"anillo_bronce",slot:"ring",name:"Anillo del aprendiz",price:45,rarity:"poco_comun",
+   desc:"+1 Fuerza · +1 Agilidad.",b:{FUE:1,AGI:1}},
+  {id:"sello_erudito",slot:"ring",name:"Anillo de zafiro arcano",price:130,rarity:"raro",
+   desc:"+2 Inteligencia · +6 PM máx.",b:{INT:2,mp:6}},
+  {id:"anillo_ladron",slot:"ring",name:"Anillo de sombra furtiva",price:140,rarity:"raro",
+   desc:"+2 Agilidad · +1 Suerte · +1 Defensa.",b:{AGI:2,SUE:1,def:1}},
+  {id:"sello_campeon",slot:"ring",name:"Sello del gladiador",price:260,rarity:"raro",
+   desc:"+2 Fuerza · +3 daño en combate · +6 PV máx. (o premio de Arena).",b:{FUE:2,dmg:3,hp:6}},
+  {id:"anillo_sangre",slot:"ring",name:"Anillo rubí de vitalidad",price:340,rarity:"epico",
+   desc:"+14 PV máx. · regenera +2 PV por ronda en combate.",b:{hp:14,regenHp:2}},
+  {id:"sello_alba",slot:"ring",name:"Anillo del Alba Eterna",price:640,rarity:"legendario",
+   desc:"+2 Fuerza · +2 Carisma · +2 Inteligencia · +10 PM máx. · habilidades cuestan 1 PM menos.",b:{FUE:2,CAR:2,INT:2,mp:10,skillCostMod:1}},
+  {id:"anillo_abismo",slot:"ring",name:"Sello del Abismo",price:750,rarity:"legendario",
+   desc:"+2 Fuerza · +2 Inteligencia · +5 daño en combate · −2 Cordura al empezar cada combate.",b:{FUE:2,INT:2,dmg:5,abyssSanity:2}},
+
+  /* --- Amuletos y Reliquias (charm) --- */
+  {id:"amuleto_trebol",slot:"charm",name:"Amuleto del mercader",price:95,rarity:"poco_comun",
+   desc:"+2 Suerte · +20% de oro extra tras cada combate.",b:{SUE:2,goldPct:20}},
+  {id:"medallon_calma",slot:"charm",name:"Medallón de incienso",price:160,rarity:"raro",
+   desc:"+2 Carisma · recupera +2 de Cordura tras cada victoria.",b:{CAR:2,sanityRegen:2}},
+  {id:"colgante_fuego",slot:"charm",name:"Talismán de brasa viva",price:280,rarity:"raro",
+   desc:"+1 Fuerza · +1 Inteligencia · +4 de daño ígneo en combate.",b:{FUE:1,INT:1,dmg:4}},
+  {id:"reliquia_sabio",slot:"charm",name:"Reliquia del archimago",price:420,rarity:"epico",
+   desc:"+3 Inteligencia · +10 PM máx. · recupera +3 PM tras cada combate.",b:{INT:3,mp:10,postMp:3}},
+  {id:"escama_dragon",slot:"charm",name:"Colgante de escama carmesí",price:580,rarity:"epico",
+   desc:"+18 PV máx. · +3 Defensa · +2 Fuerza (o botín del Dragón joven).",b:{hp:18,def:3,FUE:2}},
+  {id:"corona_estrellas",slot:"charm",name:"Talismán de las Dos Lunas",price:980,rarity:"legendario",
+   desc:"+2 a TODAS las características · +15 PV máx. · +10 PM máx.",b:{FUE:2,AGI:2,INT:2,CAR:2,SUE:2,hp:15,mp:10}},
+
+  /* --- Prendas tácticas: Capas, Botas y Guantes (garb) --- */
+  {id:"botas_camino",slot:"garb",name:"Botas de paso ligero",price:75,rarity:"poco_comun",
+   desc:"+2 Agilidad · +1 Defensa.",b:{AGI:2,def:1}},
+  {id:"guantes_forja",slot:"garb",name:"Guantes de herrero de Bruno",price:90,rarity:"poco_comun",
+   desc:"+2 Fuerza · +2 daño en combate.",b:{FUE:2,dmg:2}},
+  {id:"capa_viajero",slot:"garb",name:"Capa de piel reforzada",price:125,rarity:"raro",
+   desc:"+2 Defensa · +1 Fuerza · +1 Agilidad.",b:{def:2,FUE:1,AGI:1}},
+  {id:"capa_sombras",slot:"garb",name:"Capa de sombra nocturna",price:310,rarity:"epico",
+   desc:"+3 Agilidad · +2 Suerte · +2 Defensa.",b:{AGI:3,SUE:2,def:2}},
+  {id:"manto_alba",slot:"garb",name:"Manto estelar del Alba",price:680,rarity:"legendario",
+   desc:"+3 Defensa · +12 PV máx. · +8 PM máx. · +20% XP en combates.",b:{def:3,hp:12,mp:8,xpPct:20}}
+];
+
+function gearIconSVG(slot,color){
+  color=color||"#d9a83f";
+  if(slot==="ring") return `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8"><circle cx="12" cy="14" r="6"/><path d="M9.5 8.5L12 4l2.5 4.5-2.5 1.5z" fill="${color}"/></svg>`;
+  if(slot==="charm") return `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8"><path d="M7 4l5 5 5-5"/><polygon points="12,9 17,15 12,21 7,15" fill="${color}" fill-opacity=".28"/></svg>`;
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8"><path d="M7 5l5-2 5 2 2 14-7-2-7 2L7 5z" fill="${color}" fill-opacity=".2"/></svg>`;
+}
+
+function ensureGear(s){
+  s=s||S; if(!s) return;
+  if(!s.gear) s.gear={ring:null,charm:null,garb:null};
+  if(!s.ownedGear) s.ownedGear={};
+}
+
+function gearObj(id){ return GEAR_ITEMS.find(x=>x.id===id)||null; }
+
+function gearBonuses(s){
+  s=s||S;
+  const sum={FUE:0,AGI:0,INT:0,CAR:0,SUE:0,hp:0,mp:0,def:0,dmg:0,regenHp:0,postMp:0,sanityRegen:0,goldPct:0,xpPct:0,skillCostMod:0,abyssSanity:0};
+  if(!s||!s.gear) return sum;
+  ["ring","charm","garb"].forEach(sl=>{
+    const it=gearObj(s.gear[sl]);
+    if(!it||!it.b) return;
+    for(const k in it.b) sum[k]=(sum[k]||0)+it.b[k];
+  });
+  return sum;
+}
+
+function clampVitals(){
+  if(!S) return;
+  S.hp=Math.min(maxHP(), S.hp);
+  S.mp=Math.min(maxMP(), S.mp);
+}
+
+function equipGear(id,quiet){
+  ensureGear();
+  const it=gearObj(id); if(!it) return;
+  S.ownedGear[id]=true;
+  S.gear[it.slot]=id;
+  clampVitals();
+  if(!quiet){
+    try{ if(typeof SFX!=="undefined"&&SFX.coin) SFX.coin(); }catch(e){}
+    toastMsg("Accesorio equipado", `${it.name} · ${it.desc}`);
+  }
+  updateHUD();
+}
+
+function unequipSlot(slot){
+  ensureGear();
+  S.gear[slot]=null;
+  clampVitals();
+  try{ if(typeof SFX!=="undefined"&&SFX.click) SFX.click(); }catch(e){}
+  updateHUD();
+}
+
+function giveGear(id,autoEquip){
+  ensureGear();
+  const it=gearObj(id); if(!it) return false;
+  const already=!!S.ownedGear[id];
+  S.ownedGear[id]=true;
+  if(autoEquip || !S.gear[it.slot]){
+    S.gear[it.slot]=id;
+    clampVitals();
+  }
+  if(!already){
+    toastMsg("Nuevo accesorio", `${it.name}: ${it.desc}`);
+    try{ if(typeof SFX!=="undefined"&&SFX.ach) SFX.ach(); }catch(e){}
+  }
+  return !already;
+}
+
+/* ---------- 1. Integración de estadísticas, vida, maná, arma y armadura ---------- */
+const _mod23=window.mod;
+window.mod=function(st){
+  if(!S) return _mod23(st);
+  const gb=gearBonuses(S);
+  return Math.floor(((S.stats[st]||10)+(gb[st]||0)-10)/2);
+};
+
+const _maxHP23=window.maxHP;
+window.maxHP=function(s){
+  s=s||S;
+  if(!s) return _maxHP23(s);
+  const gb=gearBonuses(s);
+  return _maxHP23(s)+(gb.FUE||0)*2+(gb.hp||0);
+};
+
+const _maxMP23=window.maxMP;
+window.maxMP=function(s){
+  s=s||S;
+  if(!s) return _maxMP23(s);
+  const gb=gearBonuses(s);
+  return _maxMP23(s)+(gb.INT||0)*2+(gb.mp||0);
+};
+
+const _weaponObj23=window.weaponObj;
+window.weaponObj=function(){
+  const w=_weaponObj23();
+  if(!w) return w;
+  if(typeof C!=="undefined"&&C&&!C.over&&S){
+    const gb=gearBonuses(S);
+    if(gb.dmg) return Object.assign({},w,{dmg:w.dmg+gb.dmg});
+  }
+  return w;
+};
+
+const _armorObj23=window.armorObj;
+window.armorObj=function(){
+  const a=_armorObj23();
+  if(!a) return a;
+  if(typeof C!=="undefined"&&C&&!C.over&&S){
+    const gb=gearBonuses(S);
+    if(gb.def) return Object.assign({},a,{def:a.def+gb.def});
+  }
+  return a;
+};
+
+/* ---------- 2. Combate: regeneración por turno, ahorro de PM, recompensas y botín de jefes ---------- */
+const _sc23=window.startCombat;
+window.startCombat=function(enemyId,opts){
+  _sc23(enemyId,opts);
+  if(!C||!S) return;
+  const gb=gearBonuses(S);
+  if(gb.abyssSanity){
+    S.sanity=Math.max(0,(S.sanity===undefined?100:S.sanity)-gb.abyssSanity);
+    C.log.push(`<span class="fx bad">El Sello del Abismo susurra en tu cabeza (−${gb.abyssSanity} Cordura).</span>`);
+    const clogEl=document.querySelector(".clog");
+    if(clogEl){ clogEl.innerHTML=C.log.map(l=>`<p>${l}</p>`).join(""); clogEl.scrollTop=clogEl.scrollHeight; }
+    updateHUD();
+  }
+};
+
+const _rc23=window.renderCombat;
+window.renderCombat=function(){
+  if(typeof C!=="undefined"&&C&&!C.over&&S){
+    const gb=gearBonuses(S);
+    if(gb.regenHp>0&&(C.round||1)>(C._regenRound23||1)){
+      C._regenRound23=C.round||1;
+      if(S.hp<maxHP()){
+        const h=Math.min(maxHP()-S.hp, gb.regenHp);
+        S.hp+=h;
+        C.log.push(`<span class="fx good">💍 Tu anillo rubí regenera <b>+${h} PV</b>.</span>`);
+      }
+    }
+  }
+  _rc23();
+  if(typeof C!=="undefined"&&C&&!C.over&&S){
+    const gb=gearBonuses(S);
+    if(gb.skillCostMod>0){
+      const baseCost=(S.cls==="mago"||S.cls==="clerigo")?5:4;
+      const realCost=Math.max(3, baseCost-gb.skillCostMod);
+      const btns=document.querySelectorAll(".combat-grid button");
+      if(btns[1]){
+        if(!C.busy&&S.mp>=realCost) btns[1].disabled=false;
+        const sm=btns[1].querySelector("small");
+        if(sm) sm.textContent=CLASSES[S.cls].skillDesc.replace(/cuesta \d+ PM/i,"cuesta "+realCost+" PM");
+      }
+    }
+  }
+};
+
+const _us23=window.useSkill;
+window.useSkill=async function(){
+  if(!C||C.over||C.busy||!S) return;
+  const gb=gearBonuses(S);
+  const baseCost=(S.cls==="mago"||S.cls==="clerigo")?5:4;
+  const modCost=Math.min(baseCost-3, gb.skillCostMod||0);
+  const mpBefore=S.mp;
+  let bumped=false;
+  if(modCost>0&&mpBefore>=baseCost-modCost&&mpBefore<baseCost){
+    S.mp+=modCost; bumped=true;
+  }
+  const p=_us23();
+  if(modCost>0&&!bumped&&S.mp<mpBefore){
+    S.mp=Math.min(maxMP(),S.mp+modCost);
+    updateHUD();
+  }
+  return await p;
+};
+
+const _wc23=window.winCombat;
+window.winCombat=function(){
+  const e=(typeof C!=="undefined"&&C)?C.e:null;
+  if(e&&S){
+    ensureGear();
+    const gb=gearBonuses(S);
+    if(gb.goldPct&&e.gold>0){
+      const eg=Math.max(1,Math.round(e.gold*gb.goldPct/100));
+      fx.gold(eg);
+      pendingNotes.push(`<span class="fx gold">Tus accesorios encuentran +${eg} de oro extra.</span>`);
+    }
+    if(gb.xpPct&&e.xp>0){
+      const ex=Math.max(1,Math.round(e.xp*gb.xpPct/100));
+      fx.xp(ex);
+    }
+    if(gb.postMp){
+      const pm=Math.min(maxMP()-S.mp, gb.postMp);
+      if(pm>0){ S.mp+=pm; pendingNotes.push(`<span class="fx good">Tu reliquia recupera +${pm} PM.</span>`); }
+    }
+    if(gb.sanityRegen){
+      S.sanity=Math.min(100,(S.sanity===undefined?100:S.sanity)+gb.sanityRegen);
+    }
+    if(e.id==="campeon_arena"&&!S.ownedGear.sello_campeon){
+      giveGear("sello_campeon",false);
+      pendingNotes.push(`<span class="fx gold">¡Recompensa de la Arena! Consigues el accesorio: <b>Sello del gladiador</b>.</span>`);
+    }
+    if(e.id==="dragon_joven"&&!S.ownedGear.escama_dragon){
+      giveGear("escama_dragon",false);
+      pendingNotes.push(`<span class="fx gold">Entre las escamas caídas recoges: <b>Colgante de escama carmesí</b>.</span>`);
+    }
+    if((e.id==="vharok"||e.id==="reina_abismo")&&!S.ownedGear.anillo_abismo){
+      giveGear("anillo_abismo",false);
+      pendingNotes.push(`<span class="fx gold">Botín legendario: <b>Sello del Abismo</b>.</span>`);
+    }
+  }
+  return _wc23();
+};
+
+/* ---------- 3. Pantalla de Tienda de Accesorios en el Mercado ---------- */
+window.gearShopScene=function(tab){
+  ensureGear();
+  tab=tab||"all";
+  const list=GEAR_ITEMS.filter(x=>tab==="all"||x.slot===tab);
+  const slotBar=`<div class="gear-tabs">
+    <button class="gear-tab ${tab==="all"?"sel":""}" data-gt="all">Todos</button>
+    <button class="gear-tab ${tab==="ring"?"sel":""}" data-gt="ring">Anillos</button>
+    <button class="gear-tab ${tab==="charm"?"sel":""}" data-gt="charm">Amuletos</button>
+    <button class="gear-tab ${tab==="garb"?"sel":""}" data-gt="garb">Prendas</button>
+  </div>`;
+
+  const eqHtml=`<div class="gear-slots">${["ring","charm","garb"].map(sl=>{
+    const it=gearObj(S.gear[sl]);
+    const rc=it?(GEAR_RAR[it.rarity]||["","#d9a83f"])[1]:"#8a8378";
+    return `<div class="gear-slot ${it?"on":""}">${gearIconSVG(sl,rc)}<small>${esc(GEAR_SLOTS[sl].label)}</small><b>${it?esc(it.name):esc(GEAR_SLOTS[sl].empty)}</b></div>`;
+  }).join("")}</div>`;
+
+  const ch=list.map(it=>{
+    const own=!!S.ownedGear[it.id], eq=S.gear[it.slot]===it.id;
+    const [rName,rCol]=GEAR_RAR[it.rarity]||["Común","#8a8378"];
+    return {
+      t:`${it.name}${eq?" · Equipado ✓":own?" · En tu mochila":` · ${it.price} oro`}`,
+      sub:`[${rName} · ${GEAR_SLOTS[it.slot].label}] ${it.desc}`,
+      disabled:eq||(!own&&S.gold<it.price),
+      fn:()=>{
+        if(own){ equipGear(it.id); }
+        else { fx.gold(-it.price); giveGear(it.id,true); pendingNotes.push(`<span class="fx gold">Compras y equipas: ${esc(it.name)}.</span>`); }
+        gearShopScene(tab);
+      }
+    };
+  });
+  ch.unshift({t:"Volver al mercado",fn:marketScene});
+
+  renderScene({
+    cap:"Mercado · Joyería y Reliquias",
+    art:"mercado",
+    title:"Accesorios y equipo adicional",
+    html:`<p>Bruna saca un cofre forrado de terciopelo: <span class="flavor">«Espada y armadura paran golpes, pero un buen anillo o amuleto gana combates. Llevas <b>${S.gold} de oro</b>.»</span></p>${eqHtml}${slotBar}`,
+    choices:ch
+  });
+
+  document.querySelectorAll("[data-gt]").forEach(b=>b.addEventListener("click",()=>gearShopScene(b.dataset.gt)));
+};
+
+const _market23=window.marketScene;
+window.marketScene=function(){
+  ensureGear();
+  _market23();
+  const ch=document.querySelector(".scene-body .choices");
+  if(!ch||ch.querySelector("#btnMarketGear")) return;
+  const b=document.createElement("button");
+  b.className="choice primary"; b.id="btnMarketGear";
+  b.innerHTML=`<b>💍 Accesorios, anillos, amuletos y prendas</b><small>Equipa anillos, amuletos, capas, botas y guantes que mejoran tus atributos</small>`;
+  b.addEventListener("click",()=>gearShopScene("all"));
+  ch.insertBefore(b, ch.firstChild);
+};
+
+/* ---------- 4. Gestión desde Mochila y Ficha del Personaje ---------- */
+window.gearManageSheet=function(from){
+  ensureGear();
+  const slotsHtml=`<div class="gear-slots">${["ring","charm","garb"].map(sl=>{
+    const it=gearObj(S.gear[sl]);
+    const rc=it?(GEAR_RAR[it.rarity]||["","#d9a83f"])[1]:"#8a8378";
+    return `<div class="gear-slot ${it?"on":""}">
+      ${gearIconSVG(sl,rc)}
+      <small>${esc(GEAR_SLOTS[sl].label)}</small>
+      <b>${it?esc(it.name):esc(GEAR_SLOTS[sl].empty)}</b>
+      ${it?`<span class="gdesc">${esc(it.desc)}</span><button class="mini-btn" data-uneq="${sl}">Quitar</button>`:""}
+    </div>`;
+  }).join("")}</div>`;
+
+  const owned=GEAR_ITEMS.filter(x=>S.ownedGear[x.id]);
+  const listHtml=owned.length
+    ? `<div class="gear-list">${owned.map(it=>{
+        const eq=S.gear[it.slot]===it.id;
+        const [rName,rCol]=GEAR_RAR[it.rarity]||["Común","#8a8378"];
+        return `<div class="gear-card">
+          ${gearIconSVG(it.slot,rCol)}
+          <div class="grow">
+            <b>${esc(it.name)} <span class="gear-rar" style="color:${rCol}">${esc(rName)}</span></b>
+            <small>${esc(GEAR_SLOTS[it.slot].label)} · ${esc(it.desc)}</small>
+          </div>
+          ${eq?`<button class="mini-btn" disabled>Equipado ✓</button>`:`<button class="mini-btn solid" data-eq="${it.id}">Equipar</button>`}
+        </div>`;
+      }).join("")}</div>`
+    : `<p class="flavor">Todavía no tienes accesorios en tu mochila. Visita la joyería del Mercado de Piedralta o derrota jefes para conseguirlos.</p>`;
+
+  openSheet(`<h3>Accesorios equipados</h3>
+    <p class="flavor" style="margin:0 0 6px">Puedes llevar 1 Anillo, 1 Amuleto y 1 Prenda a la vez. Sus mejoras se aplican al instante.</p>
+    ${slotsHtml}
+    <div class="v14-cat">Accesorios en tu mochila (${owned.length}/${GEAR_ITEMS.length})</div>
+    ${listHtml}
+    <button class="big-btn ghost" id="btnGearBack">${from==="char"?"Volver a mi personaje":from==="bag"?"Volver a la mochila":"Cerrar"}</button>`);
+
+  document.querySelectorAll("[data-eq]").forEach(b=>b.addEventListener("click",()=>{ equipGear(b.dataset.eq); gearManageSheet(from); }));
+  document.querySelectorAll("[data-uneq]").forEach(b=>b.addEventListener("click",()=>{ unequipSlot(b.dataset.uneq); gearManageSheet(from); }));
+  const bk=$("btnGearBack");
+  if(bk) bk.addEventListener("click",()=>{ if(from==="char")charSheet(); else if(from==="bag")bagSheet(); else closeSheet(); });
+};
+
+const _char23=window.charSheet;
+window.charSheet=function(){
+  ensureGear();
+  _char23();
+  const p=$("sheetPanel"); if(!p||!S) return;
+  const gb=gearBonuses(S);
+  const cells=p.querySelectorAll(".stat-cell");
+  STATS.forEach((st,i)=>{
+    if(!cells[i]) return;
+    const total=(S.stats[st]||10)+(gb[st]||0), m=mod(st);
+    cells[i].innerHTML=`<small>${st}</small><b>${total}</b><small>${m>=0?"+":""}${m}</small>${gb[st]?`<span class="gplus">+${gb[st]} eq.</span>`:""}`;
+  });
+  const box=document.createElement("div");
+  box.id="v23GearChar";
+  box.innerHTML=`<div class="v14-cat">Accesorios equipados</div>
+    <div class="gear-slots">${["ring","charm","garb"].map(sl=>{
+      const it=gearObj(S.gear[sl]);
+      const rc=it?(GEAR_RAR[it.rarity]||["","#d9a83f"])[1]:"#8a8378";
+      return `<div class="gear-slot ${it?"on":""}">${gearIconSVG(sl,rc)}<small>${esc(GEAR_SLOTS[sl].label.split(" / ")[0])}</small><b>${it?esc(it.name):"—"}</b></div>`;
+    }).join("")}</div>
+    ${gb.def||gb.dmg?`<div class="kv"><span>Bonificación de combate</span><b>${gb.def?"Defensa +"+gb.def:""}${gb.def&&gb.dmg?" · ":""}${gb.dmg?"Daño +"+gb.dmg:""}</b></div>`:""}
+    <button type="button" class="big-btn" id="btnOpenGearChar" style="margin-top:8px">Equipar / cambiar accesorios</button>`;
+  const ed=$("v20OutfitEdit");
+  if(ed) p.insertBefore(box,ed); else p.appendChild(box);
+  const b=$("btnOpenGearChar"); if(b) b.addEventListener("click",()=>gearManageSheet("char"));
+};
+
+const _bag23=window.bagSheet;
+window.bagSheet=function(){
+  ensureGear();
+  _bag23();
+  const p=$("sheetPanel"); if(!p||!S) return;
+  const grid=p.querySelector(".v14-grid");
+  const ownedCount=Object.keys(S.ownedGear).filter(k=>S.ownedGear[k]).length;
+  const sec=document.createElement("div");
+  sec.innerHTML=`<div class="v14-cat">Accesorios equipados</div>
+    <div class="gear-slots">${["ring","charm","garb"].map(sl=>{
+      const it=gearObj(S.gear[sl]);
+      const rc=it?(GEAR_RAR[it.rarity]||["","#d9a83f"])[1]:"#8a8378";
+      return `<div class="gear-slot ${it?"on":""}">${gearIconSVG(sl,rc)}<small>${esc(GEAR_SLOTS[sl].label.split(" / ")[0])}</small><b>${it?esc(it.name):"—"}</b></div>`;
+    }).join("")}</div>
+    <button type="button" class="big-btn" id="btnBagGear" style="margin:4px 0 10px">Equipar / cambiar accesorios (${ownedCount} tuyos)</button>`;
+  if(grid) grid.after(sec); else p.appendChild(sec);
+  const b=$("btnBagGear"); if(b) b.addEventListener("click",()=>gearManageSheet("bag"));
+};
+
+console.log("%c💍 Vida de Aventurero — v23 Accesorios y Equipo Adicional activos","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 </body>

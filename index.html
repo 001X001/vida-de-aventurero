@@ -1658,7 +1658,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:12px;font-weight:700;color:var(--ink-soft)">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:12px;font-weight:700;color:var(--ink-soft)">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -6472,6 +6472,74 @@ try{ if(typeof showD20==="function"){ const _d=showD20; showD20=function(roll,op
 // 5) Respetar Animaciones al cambiar el ajuste
 try{ const _as=applySettings; if(typeof _as==="function"){ applySettings=function(){ _as(); syncAnimBody(); }; } }catch(e){}
 console.log("%c✨ Vida de Aventurero — Animaciones v9 activas","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+
+
+<script>
+/* ===== MIX v10: un solo diseño de protagonista + música que cambia al instante =====
+   Hallazgos: (1) El protagonista se mezclaba porque v6 ponía su sprite HERO_SPRITES en
+   la escena, mientras v7 dibujaba drawHeroSVG en la arena, y a veces v6 volvía a
+   reemplazar la arena con su sprite. (2) La música tardaba porque musSetZone solo dejaba
+   la zona pendiente y el cambio esperaba a que terminara la pista actual, unos 20-27s.
+   Correcciones: un solo sistema, el cel-shaded de v7, en escena y arena; v6 queda
+   desactivado. Música: cambio inmediato con crossfade de 1.2s, sin esperar al final. */
+(function(){
+"use strict";
+// 1) Un solo protagonista: v7 en todos lados, v6 fuera
+try{
+  if(typeof enrichSceneArt==="function"){
+    enrichSceneArt=function(art){
+      try{ document.querySelectorAll(".hero-sprite,.scene-bg-anim").forEach(el=>el.remove()); }catch(e){}
+      try{ const el=document.querySelector(".scene-art"); if(el) el.setAttribute("data-mood", art||"espada"); }catch(e){}
+    };
+  }
+  if(typeof enrichArena==="function"){ enrichArena=function(){}; }
+  // Si la arena ya tiene sprite v6, reponerlo con v7
+  function fixArenaHero(){
+    try{
+      const heroEl=document.querySelector(".fighter.hero .f-art .f-sprite, .fighter.hero .f-art");
+      if(heroEl && typeof drawHeroSVG==="function" && typeof S!=="undefined" && S){
+        const cur=heroEl.innerHTML||"";
+        // v6 sprites llevan id hg1/pg1/mg1/cg1; v7 no
+        if(/hg1|pg1|mg1|cg1/.test(cur)){ heroEl.innerHTML=drawHeroSVG(S); }
+      }
+      const foeEl=document.querySelector(".fighter.foe .f-art .f-sprite, .fighter.foe .f-art");
+      if(foeEl && typeof C!=="undefined" && C && C.e && typeof enemyIllustration==="function"){
+        const cur=foeEl.innerHTML||"";
+        if(/ENEMY|vharok|dragon_joven/.test(cur) && !/enemyIllustration/.test(cur)){
+          // solo reponer si parece sprite v6 (sin la marca de v7); v7 ya es el correcto
+          if(cur.indexOf("viewBox")!==-1 && cur.indexOf("cel") === -1){ /* dejar v7, no tocar */ }
+        }
+      }
+    }catch(e){}
+  }
+  setInterval(fixArenaHero, 800);
+  // Quitar hero-sprite v6 que quede en escena al cambiar de escena
+  const _rs=renderScene;
+  renderScene=function(o){ const r=_rs(o); setTimeout(()=>{ try{ document.querySelectorAll(".hero-sprite").forEach(el=>el.remove()); }catch(e){} },30); return r; };
+}catch(e){}
+// 2) Música inmediata: crossfade y cambio de pista sin esperar
+try{
+  let switching=false;
+  musSetZone=function(z){
+    if(!z||!window.MUS)return;
+    if(z===MUS.zone){ MUS.pendingZone=null; return; }
+    MUS.zone=z; MUS.pendingZone=null;
+    if(!AC||!SET.music||!MUS.track||switching) return;
+    switching=true;
+    try{
+      const t=AC.currentTime;
+      if(window.masterMus){ masterMus.gain.cancelScheduledValues(t); masterMus.gain.setTargetAtTime(0.0001,t,0.18); }
+      setTimeout(()=>{
+        try{ MUS.bag=[]; musPick(); }catch(e){}
+        try{ if(window.masterMus) masterMus.gain.setTargetAtTime(SET.music?SET.musicVol*0.5:0, AC.currentTime, 0.35); }catch(e){}
+        switching=false;
+      }, 650);
+    }catch(e){ switching=false; try{ MUS.bag=[]; musPick(); }catch(e2){} }
+  };
+}catch(e){}
+console.log("%c✨ Vida de Aventurero — Mix v10 activo: un protagonista, música inmediata","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 

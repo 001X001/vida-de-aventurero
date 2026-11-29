@@ -1658,7 +1658,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_SAVEv11_AUTOSAVEv12_FIXv13_MECANICASv14_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10 + Guardado v11 + Autoguardado v12 + Fix v13 + Mecánicas v14</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_SAVEv11_AUTOSAVEv12_FIXv13_MECANICASv14_DADOv15_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10 + Guardado v11 + Autoguardado v12 + Fix v13 + Mecánicas v14 + Dado v15</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -7087,6 +7087,50 @@ try{
   };
 }catch(e){}
 console.log("%c🎲 Vida de Aventurero — Mecánicas v14 activas: NPCs con ropa, ropa dinámica, misiones con historia, dado con ventaja/racha/inspiración, mochila con iconos","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+
+
+<script>
+/* ===== DADO v15: la animación del dado al atacar =====
+   Causa: en la v14 el ataque reescrito ya no llamaba a showD20, solo escribía
+   el resultado en el registro. Por eso no se veía el dado. Ahora el ataque
+   vuelve a mostrar el dado (con los 2 dados si hay ventaja) y espera a que
+   termine antes de pegar o fallar. */
+(function(){
+"use strict";
+try{
+  playerAttack=async function(){
+    try{ ensureV14(); }catch(e){}
+    let r1=d20(), r2=d20(), roll=r1, shown=null;
+    if(S.flags.advNext){ roll=Math.max(r1,r2); shown=r1+" y "+r2+" → "+roll+" (ventaja)"; delete S.flags.advNext; }
+    let bonus=mod(atkStat())+Math.floor(weaponObj().dmg/3);
+    if(S.streak>=2){ bonus+=2; }
+    const total=roll+bonus, crit=roll===20, fumble=roll===1;
+    const hit=!fumble&&(total>=C.e.def||crit);
+    try{
+      await showD20(roll,{label:"Tu ataque con "+weaponObj().name+(shown?" · ventaja":""),break:(shown?shown+" · ":"")+roll+" +"+bonus+" = "+total+" contra Defensa "+C.e.def+" · "+(crit?"¡CRÍTICO!":fumble?"1 natural…":hit?"¡Impacta!":"Falla"),rolls:shown?[r1,r2]:null});
+    }catch(e){}
+    if(fumble){
+      S.streak=(S.streak||0)+1;
+      clog("Tiras un <b>1 natural</b>. Tropiezas de forma espectacular y no das ni al aire. (Tu próxima tirada de habilidad tendrá desventaja, pero ganas +1 Inspiración por el espectáculo.)");
+      S.luck=Math.min(5,S.luck+1); S.flags.fumbleNext=true;
+      enemyTurn(); if(!C.over)renderCombat(); return;
+    }
+    let dmg=weaponObj().dmg+Math.max(0,mod(atkStat()))+rnd(0,3);
+    if(crit)dmg*=2;
+    if(hit){
+      if(crit){ S.luck=Math.min(5,S.luck+1); S.flags.advNext=true; }
+      S.streak=0;
+      playerHit(dmg,"Atacas ("+(shown||roll)+" +"+bonus+" = "+total+" contra defensa "+C.e.def+") e impactas"+(crit?" ¡CRÍTICO! El enemigo queda aturdido: tu siguiente ataque tiene ventaja. +1 Inspiración":"")+": <b>"+dmg+" de daño</b>.");
+    } else {
+      S.streak=(S.streak||0)+1;
+      clog("Atacas ("+(shown||roll)+" +"+bonus+" = "+total+" contra defensa "+C.e.def+") y fallas por un palmo."+(S.streak>=2?" Llevas "+S.streak+" fallos seguidos: tu próxima tirada lleva +2 de racha de suerte.":""));
+      enemyTurn(); if(!C.over)renderCombat();
+    }
+  };
+}catch(e){}
+console.log("%c🎲 Vida de Aventurero — Dado v15 activo","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 

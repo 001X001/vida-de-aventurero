@@ -865,7 +865,7 @@ function marketScene(){
   ARMORS.slice(1).forEach(a=>{const own=S.armor===a.id;
     ch.push({t:`${a.name} · ${a.price} oro`,sub:own?"Ya la llevas puesta":`Defensa +${a.def} (la tuya: +${armorObj().def})`,disabled:own||S.gold<w.price,fn:()=>{fx.gold(-a.price);S.armor=a.id;pendingNotes.push(`<span class="fx gold">Te pones: ${esc(a.name)}.</span>`);marketScene();}});});
   SHOP_ITEMS.forEach(it=>{const amuletDone=it.id==="amuleto"&&S.flags.amuletBought;ch.push({t:`${it.name} · ${it.price} oro`,sub:amuletDone?"Ya llevas su suerte contigo (Suerte +2 aplicada)":`${it.desc} Tienes: ${S.items[it.id]||0}`,disabled:S.gold<it.price||amuletDone,fn:()=>{fx.gold(-it.price);fx.addItem(it.id);if(it.id==="amuleto"){S.flags.amuletBought=true;S.stats.SUE+=2;pendingNotes.push(`<span class="fx gold">El amuleto vibra: Suerte +2 permanente.</span>`);}marketScene();}});});
-  ch.push({t:"Salir del mercado",fn:townScene});
+  ch.unshift({t:"Salir del mercado",fn:townScene});
   renderScene({cap:"Mercado",art:"mercado",title:"Mercado de Piedralta",html:`<p>La tendera, una enana llamada Bruna, golpea el mostrador: <span class="flavor">«Mira, toca, pero paga. El héroe muerto no me sirve de cliente.»</span> Llevas <b>${S.gold} de oro</b>.</p>`,choices:ch});
 }
 function guildScene(){
@@ -876,7 +876,7 @@ function guildScene(){
        choices:[{t:"Aceptar y partir",primary:true,fn:()=>{fx.day(1);startCombat(m.enemy,{mission:m.id});}},{t:"Todavía no",fn:guildScene}]});
     }};
   });
-  ch.push({t:"Salir del gremio",fn:townScene});
+  ch.unshift({t:"Salir del gremio",fn:townScene});
   const done=MISSIONS.filter(m=>S.missions[m.id]).length;
   renderScene({cap:"Gremio de aventureros",art:"gremio",title:"Tablón de misiones",html:`<p>Misiones completadas: <b>${done}/8</b>. El tablón cruje bajo el peso de los problemas ajenos.</p>`,choices:ch});
 }
@@ -886,11 +886,11 @@ const NPCS={
 };
 function tavernScene(){
   const ch=[
+   {t:"Salir de la taberna",fn:townScene},
    {t:"Descansar en una habitación · 10 oro",sub:"Restaura PV y PM · pasa 1 día · incuba el huevo",disabled:S.gold<10,fn:rest},
    {t:"Hablar con Elena, la bardo",sub:`Afinidad: ${S.aff.elena}/8`,fn:()=>talkNPC("elena")},
    {t:"Hablar con Bruno, el herrero",sub:`Afinidad: ${S.aff.bruno}/8`,fn:()=>talkNPC("bruno")},
-   {t:"Escuchar rumores",sub:"Lo que se dice en Piedralta…",fn:rumor},
-   {t:"Salir de la taberna",fn:townScene}
+   {t:"Escuchar rumores",sub:"Lo que se dice en Piedralta…",fn:rumor}
   ];
   if(S.spouse)ch.splice(1,0,{t:`Pasar la tarde con ${S.spouse}`,sub:"Tu hogar también es una aventura (+6 PV, buen humor)",fn:()=>{fx.heal(6);pendingNotes.push(`<span class="fx good">Una tarde tranquila junto a ${esc(S.spouse)} vale más que muchas pociones.</span>`);tavernScene();}});
   renderScene({cap:"Taberna",art:"taberna",title:"El Jabalí Dorado",html:`<p>Fuego en la chimenea, guiso en el caldero y Elena afinando el laúd en su rincón de siempre. ${S.spouse?`Tu pareja, <b>${esc(S.spouse)}</b>, te ha guardado sitio junto al fuego.`:""}</p>`,choices:ch});
@@ -924,7 +924,7 @@ function talkNPC(id){
   ];
   if(!S.spouse&&S.aff[id]>=6)ch.push({t:"Pedir su mano",sub:"Necesitas un Anillo de plata en la mochila",disabled:!(S.items.anillo>0),primary:true,fn:()=>propose(id)});
   if(!S.spouse&&S.aff[id]>=6&&!(S.items.anillo>0))ch.push({t:"Pedir su mano",sub:"Te falta el Anillo de plata (mercado, 150 oro)",disabled:true,fn:()=>{}});
-  ch.push({t:"Volver a la taberna",fn:tavernScene});
+  ch.unshift({t:"Volver a la taberna",fn:tavernScene});
   renderScene({cap:"Taberna",art:"corazon",title:npc.name,html:`<p>${esc(npc.desc)}</p><p>Hoy, ${esc(S.name.split(" ")[0])}, ${line}</p><p class="flavor">Afinidad: ${S.aff[id]}/8${S.aff[id]>=6&&!S.spouse?" · El corazón te late distinto: quizá sea el momento de un anillo.":""}</p>`,choices:ch});
 }
 function propose(id){
@@ -949,24 +949,24 @@ function templeScene(){
   renderScene({cap:"Templo de la Luz",art:"templo",title:"Templo de la Luz",
    html:`<p>La sacerdotisa Lía te recibe entre velas: <span class="flavor">«La Luz no pregunta de dónde vienes. Pregunta si sigues caminando.»</span></p>`,
    choices:[
+    {t:"Salir del templo",fn:townScene},
     {t:"Curación completa · 8 oro",sub:"Restaura todos tus PV",disabled:S.gold<8||S.hp>=maxHP(),fn:()=>{fx.gold(-8);S.hp=maxHP();pendingNotes.push(`<span class="fx good">La luz cálida cose tus heridas. PV al completo.</span>`);templeScene();}},
     {t:"Bendición del camino · 15 oro",sub:"+2 a tus próximas 3 tiradas",disabled:S.gold<15,fn:()=>{fx.gold(-15);S.flags.bless=true;S.flags.blessN=3;pendingNotes.push(`<span class="fx good">Una calma nueva te acompaña. Bendición activa.</span>`);templeScene();}},
-    {t:"Donar 20 de oro a los pobres",sub:"Bondad +1",disabled:S.gold<20,fn:()=>{fx.gold(-20);fx.karma(1);pendingNotes.push(`<span class="fx good">Las campanas suenan un poco más alegres hoy.</span>`);templeScene();}},
-    {t:"Salir del templo",fn:townScene}
+    {t:"Donar 20 de oro a los pobres",sub:"Bondad +1",disabled:S.gold<20,fn:()=>{fx.gold(-20);fx.karma(1);pendingNotes.push(`<span class="fx good">Las campanas suenan un poco más alegres hoy.</span>`);templeScene();}}
    ]});
 }
 function trainingScene(){
   renderScene({cap:"Entrenamiento",art:"escudo",title:"Campo de entrenamiento",
    html:`<p>El instructor, un veterano tuerto llamado Roco, escupe al suelo: <span class="flavor">«El talento es un rumor. Lo que cuenta es el sudor.»</span></p>`,
    choices:[
+    {t:"Volver a la ciudad",fn:townScene},
     {t:"Práctica de combate",sub:"Gana 15 XP · pasa 1 día",fn:()=>{fx.day(1);fx.xp(15);pendingNotes.push(`<span class="fx good">Roco te deja molido y más sabio: +15 XP.</span>`);trainingScene();}},
-    {t:`Curso intensivo · ${S.trainCost} oro`,sub:"Sube +1 una característica que elijas (el precio crece)",disabled:S.gold<S.trainCost,fn:trainPick},
-    {t:"Volver a la ciudad",fn:townScene}
+    {t:`Curso intensivo · ${S.trainCost} oro`,sub:"Sube +1 una característica que elijas (el precio crece)",disabled:S.gold<S.trainCost,fn:trainPick}
    ]});
 }
 function trainPick(){
   const ch=STATS.map(st=>({t:`+1 a ${STATNAME[st]}`,sub:`Ahora: ${S.stats[st]}`,fn:()=>{fx.gold(-S.trainCost);S.stats[st]++;S.trainCost=Math.floor(S.trainCost*1.6);S.hp=Math.min(maxHP(),S.hp+4);pendingNotes.push(`<span class="fx gold">${STATNAME[st]} sube a ${S.stats[st]}. Roco asiente, que en su idioma es una ovación.</span>`);trainingScene();}}));
-  ch.push({t:"Cancelar",fn:trainingScene});
+  ch.unshift({t:"Cancelar",fn:trainingScene});
   renderScene({cap:"Entrenamiento",art:"escudo",title:"Curso intensivo",html:`<p>Una semana de madrugones con Roco resumida en una lección brutal. ¿Qué quieres forjar?</p>`,choices:ch});
 }
 
@@ -1489,10 +1489,10 @@ function arenaScene(){
   renderScene({cap:"Piedralta",art:"espada",title:"Arena de Piedralta",
    html:`<p>Gradas llenas, arena caliente y un heraldo que grita tu nombre como si ya fueras famoso. Victorias en la arena: <b>${wins}</b>. El campeón paga 100 de oro… y pega como un impuesto.</p>`,
    choices:[
+    {t:"Volver a la ciudad",fn:townScene},
     {t:"Pelear contra un rival de tu nivel",sub:"Recompensa: 60 oro · sin riesgo de muerte",fn:()=>{fx.day(0);startCombat(pickOne(["bandido","orco","trasgo","esqueleto"]),{arena:true,winNode:null,loseNode:null});const _w=winCombat;}},
     {t:"Retar al Campeón de la arena",sub:"Recompensa: 150 oro · Fama +3",fn:()=>startCombat("campeon_arena",{arenaChampion:true})},
-    {t:"Apostar 30 de oro a los dados de la grada",sub:"Suerte pura",disabled:S.gold<30,fn:()=>{fx.gold(-30);if(d20()+mod("SUE")>=13){fx.gold(80);pendingNotes.push(`<span class="fx gold">¡Tus dados mandan! +80 de oro entre vítores.</span>`);}else pendingNotes.push(`<span class="fx bad">La grada se queda tus 30. El heraldo finge no verte.</span>`);arenaScene();}},
-    {t:"Volver a la ciudad",fn:townScene}
+    {t:"Apostar 30 de oro a los dados de la grada",sub:"Suerte pura",disabled:S.gold<30,fn:()=>{fx.gold(-30);if(d20()+mod("SUE")>=13){fx.gold(80);pendingNotes.push(`<span class="fx gold">¡Tus dados mandan! +80 de oro entre vítores.</span>`);}else pendingNotes.push(`<span class="fx bad">La grada se queda tus 30. El heraldo finge no verte.</span>`);arenaScene();}}
    ]});
 }
 const _win2=winCombat;
@@ -1511,10 +1511,10 @@ function portScene(){
   renderScene({cap:"Puerto Bruma",art:"luna",title:"Puerto Bruma",
    html:`<p>A una jornada de Piedralta, el puerto huele a sal, brea y pescado. Las gaviotas juzgan a todo el mundo por igual. Pesca acumulada: <b>${S.flags.fish}</b>.</p>`,
    choices:[
+    {t:"Volver a Piedralta",sub:"Pasa 1 día",fn:()=>{fx.day(1);townScene();}},
     {t:"Pescar en el muelle",sub:"Tirada de Suerte · pasa medio día",fn:()=>{const r=doCheck("SUE",10);pendingNotes.push(r.html);S.flags.fish++;if(S.flags.fish>=5)unlock("b3");if(r.ok){const g=rnd(10,35);fx.gold(g);pendingNotes.push(`<span class="fx gold">¡Pica uno enorme! Lo vendes en la lonja por ${g} de oro.</span>`);}else pendingNotes.push(`<span class="fx">Pesca de hoy: una bota, un alga y mucha filosofía.</span>`);portScene();}},
     {t:"Buscar trabajo en los barcos",sub:"Gana oro y XP · pasa 1 día",fn:()=>workDone(45,18,"Cargas cajas, izas velas y aprendes nudos imposibles.")},
-    {t:"Contemplar el mar",sub:"Recuperas PM y el ánimo",fn:()=>{fx.mp(999);pendingNotes.push(`<span class="fx good">El mar te ordena la cabeza. PM al completo.</span>`);portScene();}},
-    {t:"Volver a Piedralta",sub:"Pasa 1 día",fn:()=>{fx.day(1);townScene();}}
+    {t:"Contemplar el mar",sub:"Recuperas PM y el ánimo",fn:()=>{fx.mp(999);pendingNotes.push(`<span class="fx good">El mar te ordena la cabeza. PM al completo.</span>`);portScene();}}
    ]});
 }
 function workDone(gold,xp,txt){
@@ -1527,11 +1527,11 @@ function jobsScene(){
   renderScene({cap:"Piedralta",art:"gremio",title:"Trabajos de la ciudad",
    html:`<p>No todo es matar monstruos: Piedralta también paga por vivir en ella. Trabajos completados: <b>${S.flags.jobs||0}</b>.</p>`,
    choices:[
+    {t:"Volver a la ciudad",fn:townScene},
     {t:"Ayudante de herrería con Bruno",sub:"40 oro · 12 XP · pasa 1 día",fn:()=>workDone(40,12,"Bruno te enseña a templar acero y paciencia a partes iguales.")},
     {t:"Mensajero exprés del gremio",sub:"35 oro · 15 XP · pasa 1 día",fn:()=>{const r=doCheck("AGI",10);pendingNotes.push(r.html);workDone(r.ok?55:35,r.ok?20:15,r.ok?"Llegas antes que el rumor: paga extra.":"Entregas todo, con las piernas ardiendo.");}},
     {t:"Vigía nocturno de la muralla",sub:"30 oro · 10 XP · pasa 1 día",fn:()=>workDone(30,10,"Una noche tranquila: la muralla, las estrellas y tú.")},
-    {t:"Cuentacuentos en la taberna",sub:"Tirada de Carisma · pasa 1 día",fn:()=>{const r=doCheck("CAR",11);pendingNotes.push(r.html);workDone(r.ok?60:15,r.ok?22:8,r.ok?"Tu historia de Vharok llena la taberna: propinas por todas partes.":"El público bosteza con educación.");}},
-    {t:"Volver a la ciudad",fn:townScene}
+    {t:"Cuentacuentos en la taberna",sub:"Tirada de Carisma · pasa 1 día",fn:()=>{const r=doCheck("CAR",11);pendingNotes.push(r.html);workDone(r.ok?60:15,r.ok?22:8,r.ok?"Tu historia de Vharok llena la taberna: propinas por todas partes.":"El público bosteza con educación.");}}
    ]});
 }
 function houseScene(){
@@ -1659,7 +1659,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v22.1 · 50 capítulos · v22.1</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v22.2 · 50 capítulos · v22.2</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -2771,7 +2771,7 @@ function sqHub(){
   const names={lyra:"El mapa vivo (Lyra)",faro:"El faro apagado (Puerto Bruma)",bruno:"La deuda de Bruno",elena:"Canciones de Elena"};
   const ch=Object.keys(names).map(k=>{ const s=S.flags.sq[k]||0; const done=s>=99;
     return {t:names[k],sub:done?"Completada ✓":"Paso "+(Math.min(s+1,3))+" de 3 · cadena con historia y recompensa",disabled:done,fn:()=>sqScene(k)}; });
-  ch.push({t:"Volver a Piedralta",fn:townScene});
+  ch.unshift({t:"Volver a Piedralta",fn:townScene});
   renderScene({cap:"Historias secundarias",art:"gremio",title:"Cadenas de misiones secundarias",
    html:`<p>No todo es el fin del mundo: también hay deudas, faros, canciones y mapas que solo le importan a la gente que quieres. Y por eso importan más.</p>`,choices:ch});
 }
@@ -2780,21 +2780,21 @@ function mountainScene(){
   renderScene({cap:"Pico del Alba",art:"montana",title:"La montaña que respira",
    html:`<p>Vapor tibio, un santuario sin techo y una cantera que paga en serio. El aire de aquí ordena la cabeza y afila los pulmones.</p>`,
    choices:[
+    {t:"Volver a Piedralta",fn:townScene},
     {t:"Meditar en el santuario",sub:"Cordura +12 · pasa 1 día",fn:()=>{fx.day(1);addSanity(12);pendingNotes.push(`<span class="fx good">La montaña respira contigo hasta que tu cabeza se calla. Cordura ${S.sanity}/100.</span>`);mountainScene();}},
     {t:"Trabajar en la cantera",sub:"Oficio: minero · 50 oro · 15 XP · pasa 1 día",fn:()=>jobDo("minero",50,15,"Picas piedra que ha esperado tres mil años a que la muevas tú.",mountainScene)},
     {t:"Pedir la bendición del Pico",sub:"+2 a tus próximas 3 tiradas",fn:()=>{S.flags.bless=true;S.flags.blessN=3;pendingNotes.push(`<span class="fx good">El vapor te envuelve como una mano enorme y paciente. Bendición activa.</span>`);mountainScene();}},
-    {t:"Cazar al lobo invernal alfa",sub:"Combate",fn:()=>startCombat("lobo_invernal",{onWin:()=>{pendingNotes.push(`<span class="fx good">La montaña te respeta un poco más.</span>`);mountainScene();},onLose:()=>{pendingNotes.push(`<span class="fx bad">El invierno te devuelve a la ladera a mordiscos.</span>`);mountainScene();}})},
-    {t:"Volver a Piedralta",fn:townScene}
+    {t:"Cazar al lobo invernal alfa",sub:"Combate",fn:()=>startCombat("lobo_invernal",{onWin:()=>{pendingNotes.push(`<span class="fx good">La montaña te respeta un poco más.</span>`);mountainScene();},onLose:()=>{pendingNotes.push(`<span class="fx bad">El invierno te devuelve a la ladera a mordiscos.</span>`);mountainScene();}})}
    ]});
 }
 function lakeScene(){
   renderScene({cap:"Lago Espejo",art:"lago",title:"El Lago Espejo",
    html:`<p>El agua más quieta del valle. Dicen que si te miras mucho rato, tu reflejo acaba contándote cosas. Algunas, incluso verdad.</p>`,
    choices:[
+    {t:"Volver a Piedralta",fn:townScene},
     {t:"Pescar en el lago",sub:"Suerte DC 10 · medio día",fn:()=>{const r=doCheck("SUE",10);pendingNotes.push(r.html); S.jobs2.pescador=(S.jobs2.pescador||0)+1; if(r.ok){const g=rnd(12,38);fx.gold(g);pendingNotes.push(`<span class="fx gold">Pesca espejo vendida por ${g} de oro.</span>`);}else pendingNotes.push(`<span class="fx">Tu reflejo pesca mejor que tú. Humillante y educativo.</span>`); lakeScene();}},
     {t:"Mirarte en el espejo del agua",sub:"Cordura −4 · a veces compensa",fn:()=>{addSanity(-4); if(Math.random()<.5){fx.xp(20);pendingNotes.push(`<span class="fx">Tu reflejo te enseña un error que ibas a cometer mañana: +20 XP de futuro evitado.</span>`);}else pendingNotes.push(`<span class="fx bad">Tu reflejo tarda un segundo de más en imitarte al irte. Otra vez.</span>`); lakeScene();}},
-    {t:"Nadar y lavarte el viaje",sub:"Recuperas 10 PV · Hambre −6",fn:()=>{fx.heal(10);addHunger(-6);pendingNotes.push(`<span class="fx good">Sales del agua como se sale de una vida anterior: limpio y con hambre.</span>`);lakeScene();}},
-    {t:"Volver a Piedralta",fn:townScene}
+    {t:"Nadar y lavarte el viaje",sub:"Recuperas 10 PV · Hambre −6",fn:()=>{fx.heal(10);addHunger(-6);pendingNotes.push(`<span class="fx good">Sales del agua como se sale de una vida anterior: limpio y con hambre.</span>`);lakeScene();}}
    ]});
 }
 function lifeSheet(){
@@ -2853,12 +2853,12 @@ jobsScene=function(){
   renderScene({cap:"Piedralta",art:"gremio",title:"Trabajos y oficios",
    html:`<p>Cada oficio tiene niveles: a más nivel, más respeto del valle (y mejor paga en reputación). Trabajos totales: <b>${S.flags.jobs||0}</b>.</p>`,
    choices:[
+    {t:"Volver a la ciudad",fn:townScene},
     {t:"Ayudante de herrería con Bruno",sub:"Oficio: herrero · 40 oro · 12 XP · 1 día",fn:()=>jobDo("herrero",40,12,"Bruno te enseña a templar acero y paciencia a partes iguales.")},
     {t:"Mensajero exprés del gremio",sub:"Oficio: mensajero · tirada de Agilidad",fn:()=>{const r=doCheck("AGI",10);pendingNotes.push(r.html); jobDo("mensajero",r.ok?55:35,r.ok?20:15,r.ok?"Llegas antes que el rumor: paga extra.":"Entregas todo, con las piernas ardiendo.");}},
     {t:"Vigía nocturno de la muralla",sub:"Oficio: vigía · 30 oro · 10 XP · 1 día",fn:()=>jobDo("vigia",30,10,"Una noche tranquila: la muralla, las estrellas y tú.")},
     {t:"Cuentacuentos en la taberna",sub:"Oficio: bardo · tirada de Carisma",fn:()=>{const r=doCheck("CAR",11);pendingNotes.push(r.html); jobDo("bardo",r.ok?60:15,r.ok?22:8,r.ok?"Tu historia de Vharok llena la taberna: propinas por todas partes.":"El público bosteza con educación.");}},
-    {t:"Pescadero en Puerto Bruma",sub:"Oficio: pescador · 38 oro · 14 XP · 1 día",fn:()=>jobDo("pescador",38,14,"Redes, sal y gaviotas que juzgan tu técnica sin piedad.")},
-    {t:"Volver a la ciudad",fn:townScene}
+    {t:"Pescadero en Puerto Bruma",sub:"Oficio: pescador · 38 oro · 14 XP · 1 día",fn:()=>jobDo("pescador",38,14,"Redes, sal y gaviotas que juzgan tu técnica sin piedad.")}
    ]});
 };
 const LADDER=[{e:"trasgo",name:"Rango 1 · El Trasgo",gold:50},{e:"bandido",name:"Rango 2 · El Bandido",gold:80},{e:"campeon_arena",name:"Rango 3 · El Campeón",gold:130},{e:"sylthara_guardia",name:"Rango 4 · La Campeona del Abismo",gold:220},{e:"guardia_alba",name:"Rango 5 · La Guardia del Alba",gold:350}];
@@ -2872,7 +2872,7 @@ arenaScene=function(){
     ch.push({t:"Escalera de la arena: "+L.name,sub:`Recompensa: ${L.gold} oro · rango ${rank+1} de 5`,primary:true,fn:()=>startCombat(L.e,{onWin:()=>{ S.flags.ladder=rank+1; fx.gold(L.gold); fx.fame(2); if(S.flags.ladder>=5){unlock("c15"); collect("trofeo_arena");} pendingNotes.push(`<span class="fx gold"><b>¡Rango ${rank+1} de la escalera superado!</b> ${rank+1>=5?"La escalera es tuya: trofeo de colección conseguido.":"La grada ya corea tu nombre con acento de apuesta."}</span>`); arenaScene(); },onLose:()=>{ S.hp=Math.max(1,Math.floor(maxHP()*0.4)); pendingNotes.push(`<span class="fx bad">La escalera te devuelve al suelo. El rango ${rank+1} seguirá ahí, esperándote.</span>`); arenaScene(); }})});
   } else ch.push({t:"Escalera completada ✓",sub:"Los 5 rangos son tuyos, leyenda de la arena",disabled:true,fn:()=>{}});
   ch.push({t:"Apostar 30 de oro a tu propio dado",sub:"d20 + Suerte contra 13: si ganas, +80",disabled:S.gold<30,fn:async()=>{ fx.gold(-30); const roll=d20(); await diceVisual(roll,{label:"Tu apuesta en la grada",break:`${roll} + ${mod("SUE")} = ${roll+mod("SUE")} contra 13`}); if(roll+mod("SUE")>=13){fx.gold(80); pendingNotes.push(`<span class="fx gold">¡Tu dado manda! +80 de oro entre vítores.</span>`);} else pendingNotes.push(`<span class="fx bad">La grada se queda tus 30. El heraldo finge no verte.</span>`); arenaScene(); }});
-  ch.push({t:"Volver a la ciudad",fn:townScene});
+  ch.unshift({t:"Volver a la ciudad",fn:townScene});
   renderScene({cap:"Piedralta",art:"arena",title:"Arena de Piedralta",
    html:`<p>Gradas llenas, arena caliente y un heraldo que grita tu nombre como si ya fueras famoso. Victorias: <b>${wins}</b> · Escalera: <b>${rank}/5</b>.</p>`,choices:ch});
 };
@@ -2881,10 +2881,10 @@ portScene=function(){
   renderScene({cap:"Puerto Bruma",art:"puerto",title:"Puerto Bruma",
    html:`<p>El puerto huele a sal, brea y pescado. Las gaviotas juzgan a todo el mundo por igual. Pesca acumulada: <b>${S.flags.fish}</b> · Reputación del puerto: <b>${S.rep.puerto}</b>.</p>`,
    choices:[
+    {t:"Volver a Piedralta",sub:"Pasa 1 día",fn:()=>{fx.day(1);townScene();}},
     {t:"Pescar en el muelle",sub:"Tirada de Suerte · oficio: pescador",fn:()=>{const r=doCheck("SUE",10);pendingNotes.push(r.html); S.flags.fish++; S.jobs2.pescador=(S.jobs2.pescador||0)+1; if(S.flags.fish>=5)unlock("b3"); if(r.ok){const g=rnd(10,35);fx.gold(g);pendingNotes.push(`<span class="fx gold">¡Pica uno enorme! Lo vendes en la lonja por ${g} de oro.</span>`); if(Math.random()<0.08){collect("perla_puerto"); pendingNotes.push(`<span class="fx gold">¡Dentro del pez, una perla! Pieza de colección: Perla de Puerto Bruma.</span>`);} }else pendingNotes.push(`<span class="fx">Pesca de hoy: una bota, un alga y mucha filosofía.</span>`); portScene();}},
     {t:"Trabajar en los barcos",sub:"Oficio: pescador · 45 oro · 18 XP · 1 día",fn:()=>jobDo("pescador",45,18,"Cargas cajas, izas velas y aprendes nudos imposibles.",portScene)},
-    {t:"Contemplar el mar",sub:"Recuperas PM y cordura +4",fn:()=>{fx.mp(999);addSanity(4);pendingNotes.push(`<span class="fx good">El mar te ordena la cabeza. PM al completo y la mente, en calma.</span>`);portScene();}},
-    {t:"Volver a Piedralta",sub:"Pasa 1 día",fn:()=>{fx.day(1);townScene();}}
+    {t:"Contemplar el mar",sub:"Recuperas PM y cordura +4",fn:()=>{fx.mp(999);addSanity(4);pendingNotes.push(`<span class="fx good">El mar te ordena la cabeza. PM al completo y la mente, en calma.</span>`);portScene();}}
    ]});
 };
 const DUN_THEMES=[
@@ -2899,8 +2899,8 @@ dungeonScene=function(){
   renderScene({cap:"Mazmorra profunda",art:theme.art,title:theme.name,
    html:`<p>La mazmorra de esta temporada es la <b>${esc(theme.name)}</b>: 5 salas, un jefe al fondo y una reliquia con tu nombre en la tapa. Mazmorras completadas: <b>${S.flags.dungeons||0}</b>. Profundidad y botín crecen con cada descenso.</p>`,
    choices:[
-    {t:"Descender a la sala 1",primary:true,fn:()=>dungeonRoom(1,theme)},
-    {t:"Volver a la aventura",fn:homeScene}
+    {t:"Volver a la aventura",fn:homeScene},
+    {t:"Descender a la sala 1",primary:true,fn:()=>dungeonRoom(1,theme)}
    ]});
 };
 function dungeonRoom(n,theme){
@@ -6924,7 +6924,7 @@ try{
       if(S.missions[m.id]) return {t:`[${m.rank}] ${m.title}`,sub:"Completada ✓",disabled:true,fn:()=>{}};
       return {t:`[${m.rank}] ${m.title}`,sub:`${m.desc} Recompensa: ${m.gold} oro · Fama +${m.fame}`,fn:()=>missionIntro(m)};
     });
-    ch.push({t:"Salir del gremio",fn:townScene});
+    ch.unshift({t:"Salir del gremio",fn:townScene});
     const done=MISSIONS.filter(m=>S.missions[m.id]).length;
     renderScene({cap:"Gremio de aventureros",art:"gremio",title:"Tablón de misiones",
       html:`<p>Misiones completadas: <b>${done}/8</b>. El tablón cruje bajo el peso de los problemas ajenos.</p><p class="flavor">Ahora cada encargo te lo entrega su cliente en persona, con su historia y sus secretos.</p>`,choices:ch});

@@ -1660,7 +1660,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.8 · 50 capítulos · v23.8</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.9 · 50 capítulos · v23.9</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -6894,9 +6894,9 @@ function missionIntro(m){
   const st=MISSION_STORY[m.id]||{client:"El gremio",outfit:"",intro:m.desc,close:"Misión cumplida."};
   const opts={mission:m.id};
   const choices=[
-    {t:"Estudiar el terreno antes de entrar",sub:"Tirada de Inteligencia · DC 12: si aciertas, el enemigo pierde 8 PV",fn:()=>{
+    {t:"Estudiar el terreno antes de entrar",sub:"Tirada de Inteligencia · DC 12: si aciertas, el enemigo pierde el 15% de su vida",fn:()=>{
       const r=doCheck("INT",12);
-      if(r.ok){ opts.enemyMod={hp:-8}; pendingNotes.push(r.html+`<p><span class="fx good">Encuentras su punto débil: el enemigo empieza herido (−8 PV).</span></p>`); }
+      if(r.ok){ opts.enemyMod={hpPct:15}; pendingNotes.push(r.html+`<p><span class="fx good">Encuentras su punto débil: el enemigo empieza herido (−15% de su vida).</span></p>`); }
       else pendingNotes.push(r.html+`<p><span class="fx">No ves nada útil. Vas a ciegas, como siempre.</span></p>`);
       fx.day(1); startCombat(m.enemy,opts);
     }},
@@ -6906,9 +6906,9 @@ function missionIntro(m){
       else pendingNotes.push(r.html+`<p><span class="fx">El cliente se encoge de hombros: «Yo solo pago, héroe.»</span></p>`);
       fx.day(1); startCombat(m.enemy,opts);
     }},
-    {t:"Comprar cebo y una trampa · 15 oro",sub:"El enemigo pierde 10 PV · solo si llevas 15 de oro",disabled:S.gold<15,fn:()=>{
-      fx.gold(-15); opts.enemyMod={hp:-10};
-      pendingNotes.push(`<span class="fx gold">Compras cebo y una trampa. El enemigo caerá en ella antes de verte (−10 PV).</span>`);
+    {t:"Comprar cebo y una trampa · 15 oro",sub:"El enemigo pierde el 25% de su vida · cuesta 15 de oro",disabled:S.gold<15,fn:()=>{
+      fx.gold(-15); opts.enemyMod={hpPct:25};
+      pendingNotes.push(`<span class="fx gold">Compras cebo y una trampa. El enemigo caerá en ella antes de verte (−25% de su vida).</span>`);
       fx.day(1); startCombat(m.enemy,opts);
     }},
     {t:"Ir directo, sin rodeos",sub:"Sin preparativos: a pelo, como los valientes",fn:()=>{ fx.day(1); startCombat(m.enemy,opts); }},
@@ -10756,6 +10756,7 @@ startCombat=function(enemyId,opts){
   }
   C.e.maxhp=C.e.hp;
   if(opts.enemyMod&&opts.enemyMod.hp){ C.e.hp=Math.max(5,C.e.hp+opts.enemyMod.hp); }
+  if(opts.enemyMod&&opts.enemyMod.hpPct){ C.e.hp=Math.max(5,C.e.hp-Math.round(C.e.maxhp*opts.enemyMod.hpPct/100)); }
   const st=stage21(); if(st) st.dataset.eid=String(C.e.id+"_"+C.e.maxhp);
   bars21();
 };
@@ -11935,6 +11936,104 @@ window.wanderingShop=function(){
     choices:[{t:"Seguir tu camino",sub:"La tienda desaparece tras de ti, como si nunca hubiera estado",fn:()=>{delete S.flags.shopNow;homeScene();}}]});
 };
 console.log("%c🏪 Vida de Aventurero — v23.7 activa","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+<script>
+/* ===== v23.9: lo que llevabas equipado ya no desaparece al comprar — va a la Mochila y se vende en el Mercado al 75% ===== */
+(function(){
+"use strict";
+function ensureStash(){ if(!S) return; if(!S.stash) S.stash={}; }
+function stashDef(id){ return (typeof WEAPONS!=="undefined"&&WEAPONS.find(x=>x.id===id))||(typeof ARMORS!=="undefined"&&ARMORS.find(x=>x.id===id))||null; }
+function stashIsArmor(id){ return !!(typeof ARMORS!=="undefined"&&ARMORS.find(x=>x.id===id)); }
+function stashSellPrice(id){ const d=stashDef(id); return d?Math.floor(d.price*0.75):0; }
+
+const _buyMarket239=window.buyMarket;
+window.buyMarket=function(kind,id){
+  try{
+    if(!S) return;
+    const oldId=kind==="weapon"?S.weapon:kind==="armor"?S.armor:null;
+    const oldPrice=oldId?(kind==="weapon"?weaponObj().price:armorObj().price):0;
+    _buyMarket239(kind,id);
+    if(oldId&&oldId!==id&&oldPrice>0&&((kind==="weapon"&&S.weapon===id)||(kind==="armor"&&S.armor===id))){
+      ensureStash();
+      S.stash[oldId]=(S.stash[oldId]||0)+1;
+      const nm=stashDef(oldId);
+      pendingNotes.push(`<span class="fx gold">Guardas ${esc(nm?nm.name:oldId)} en tu mochila. Puedes venderla en el Mercado al 75% de su precio.</span>`);
+      marketScene();
+    }
+  }catch(e){}
+};
+
+window.sellStash=function(id){
+  try{
+    ensureStash();
+    if(!S||!(S.stash[id]>0)) return;
+    const pr=stashSellPrice(id); const d=stashDef(id);
+    S.stash[id]--; if(S.stash[id]<=0) delete S.stash[id];
+    fx.gold(pr);
+    pendingNotes.push(`<span class="fx gold">Vendes ${esc(d?d.name:id)} por ${pr} de oro (75% de su precio).</span>`);
+    marketScene();
+  }catch(e){}
+};
+
+window.equipStash=function(id){
+  try{
+    ensureStash();
+    if(!S||!(S.stash[id]>0)) return;
+    const d=stashDef(id); if(!d) return;
+    if(stashIsArmor(id)){
+      const old=S.armor; S.armor=id;
+      S.stash[id]--; if(S.stash[id]<=0) delete S.stash[id];
+      if(old&&old!=="ropa"){ S.stash[old]=(S.stash[old]||0)+1; }
+      pendingNotes.push(`<span class="fx gold">Te pones: ${esc(d.name)}.</span>`);
+    }else{
+      const old=S.weapon; S.weapon=id;
+      S.stash[id]--; if(S.stash[id]<=0) delete S.stash[id];
+      if(old&&old!=="puños"){ S.stash[old]=(S.stash[old]||0)+1; }
+      pendingNotes.push(`<span class="fx gold">Equipas: ${esc(d.name)}.</span>`);
+    }
+    bagSheet();
+  }catch(e){}
+};
+
+const _market239=window.marketScene;
+window.marketScene=function(){
+  _market239();
+  try{
+    ensureStash();
+    const ids=Object.keys(S.stash).filter(k=>S.stash[k]>0);
+    if(!ids.length) return;
+    const body=document.querySelector(".scene-body");
+    if(!body) return;
+    const cards=ids.map(id=>{
+      const d=stashDef(id); if(!d) return "";
+      const isA=stashIsArmor(id);
+      const pr=stashSellPrice(id);
+      return `<button type="button" class="mk-card" onclick="sellStash('${id}')"><span class="mk-ic">${isA?BAG_ICONS.armadura:BAG_ICONS.espada}</span><span class="mk-name">${esc(d.name)}${S.stash[id]>1?` ×${S.stash[id]}`:""}</span><span class="mk-stat">${isA?`Defensa +${d.def}`:`Daño ${d.dmg}`} · comprada por ${d.price} oro</span><span class="mk-price">Vender por ${pr} oro (75%)</span></button>`;
+    }).join("");
+    const div=document.createElement("div");
+    div.innerHTML=`<div class="mk-sec">🎒 Vender de tu mochila</div><div class="mk-grid">${cards}</div>`;
+    body.appendChild(div);
+  }catch(e){}
+};
+
+const _bag239=window.bagSheet;
+window.bagSheet=function(){
+  _bag239();
+  try{
+    ensureStash();
+    const ids=Object.keys(S.stash).filter(k=>S.stash[k]>0);
+    if(!ids.length) return;
+    const p=$("sheetPanel"); if(!p) return;
+    const rows=ids.map(id=>{
+      const d=stashDef(id); if(!d) return "";
+      const isA=stashIsArmor(id);
+      return `<div class="v14-cell"><span class="v14-ic">${isA?BAG_ICONS.armadura:BAG_ICONS.espada}</span><div class="v14-info"><b>${esc(d.name)}${S.stash[id]>1?` ×${S.stash[id]}`:""}</b><small>${isA?`Defensa +${d.def}`:`Daño ${d.dmg}`} · se vende en el Mercado por ${stashSellPrice(id)} oro (75%)</small></div><button class="mini-btn solid" onclick="equipStash('${id}')">Equipar</button></div>`;
+    }).join("");
+    p.insertAdjacentHTML("beforeend",`<div class="v14-cat">Armas y armaduras guardadas</div>${rows}`);
+  }catch(e){}
+};
+console.log("%c🎒 Vida de Aventurero — v23.9 activa","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 </body>

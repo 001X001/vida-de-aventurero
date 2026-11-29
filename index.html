@@ -1514,7 +1514,6 @@ function portScene(){
     {t:"Pescar en el muelle",sub:"Tirada de Suerte · pasa medio día",fn:()=>{const r=doCheck("SUE",10);pendingNotes.push(r.html);S.flags.fish++;if(S.flags.fish>=5)unlock("b3");if(r.ok){const g=rnd(10,35);fx.gold(g);pendingNotes.push(`<span class="fx gold">¡Pica uno enorme! Lo vendes en la lonja por ${g} de oro.</span>`);}else pendingNotes.push(`<span class="fx">Pesca de hoy: una bota, un alga y mucha filosofía.</span>`);portScene();}},
     {t:"Buscar trabajo en los barcos",sub:"Gana oro y XP · pasa 1 día",fn:()=>workDone(45,18,"Cargas cajas, izas velas y aprendes nudos imposibles.")},
     {t:"Contemplar el mar",sub:"Recuperas PM y el ánimo",fn:()=>{fx.mp(999);pendingNotes.push(`<span class="fx good">El mar te ordena la cabeza. PM al completo.</span>`);portScene();}},
-    {t:"Vender una bomba alquímica a un coleccionista",sub:`Tienes ${S.items.bomba||0} · pagan 95–110 oro`,disabled:!(S.items.bomba>0),fn:()=>{S.items.bomba--;const g=rnd(95,110);fx.gold(g);pendingNotes.push(`<span class="fx gold">Un coleccionista del puerto te paga ${g} de oro por la bomba, casi sin regatear. «Artefactos así ya no se fabrican», suspira.</span>`);portScene();}},
     {t:"Volver a Piedralta",sub:"Pasa 1 día",fn:()=>{fx.day(1);townScene();}}
    ]});
 }
@@ -1660,7 +1659,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v22 · 50 capítulos · v22</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v22.1 · 50 capítulos · v22.1</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -10986,6 +10985,217 @@ try{
   }
 }catch(e){}
 console.log("%c🛠️ Vida de Aventurero — v22 activa (bugs de revisión corregidos)","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+<script>
+/* ===== v22.1: Correcciones completas (bugs v21 + v22) ===== */
+(function(){
+"use strict";
+
+/* 1. Marcas de historia + Serapio post-traición + Noctámbulo */
+try{
+  const _go22=go;
+  go=function(id){
+    try{
+      if(typeof S!=="undefined"&&S&&id){
+        if(!S.flags) S.flags={};
+        if(id==="verdad") S.flags.serapioTraitor=true;
+        if(typeof id==="string"&&id.slice(-4)==="_paz") S.flags[id.slice(0,-4)+"peace"]=true;
+      }
+    }catch(e){}
+    return _go22(id);
+  };
+}catch(e){}
+
+/* 2. Ajustes persistentes + aplicar al arrancar + guardar también al cambiar dificultad */
+try{
+  if(typeof SET!=="undefined"){
+    try{
+      const sv=JSON.parse(localStorage.getItem("vida-aventurero-set-v1")||"null");
+      if(sv&&typeof sv==="object") Object.assign(SET,sv);
+    }catch(e){}
+    const _as22=applySettings;
+    applySettings=function(){
+      _as22();
+      try{
+        localStorage.setItem("vida-aventurero-set-v1",JSON.stringify(SET));
+        if(SET.diff) localStorage.setItem("vida-aventurero-diff-v1",SET.diff);
+      }catch(e){}
+    };
+    applySettings(); /* aplica fuente, storySize, animaciones y sonido guardados al abrir */
+  }
+  if(typeof settingsSheet==="function"){
+    const _ss22=settingsSheet;
+    settingsSheet=function(){
+      _ss22();
+      try{
+        document.querySelectorAll("#diffSetRow [data-df]").forEach(b=>b.addEventListener("click",()=>applySettings()));
+      }catch(e){}
+    };
+  }
+}catch(e){}
+
+/* 3. Arreglar sfx20 -> undefined en botón "Hablar con tu compañero/aliado" de homeScene */
+try{
+  if(typeof homeScene==="function"){
+    const _hs22=homeScene;
+    homeScene=function(){
+      _hs22();
+      try{
+        const btn=document.getElementById("btnHomeCamp");
+        if(btn&&S){
+          const nb=btn.cloneNode(true);
+          btn.parentNode.replaceChild(nb,btn);
+          nb.addEventListener("click",()=>{
+            if(S.flags.campTalkDay===S.day){ toastMsg("Ya hablasteis hoy","Mañana habrá nuevas historias junto al fuego."); return; }
+            S.flags.campTalkDay=S.day;
+            S.sanity=Math.min(100,(S.sanity===undefined?100:S.sanity)+2);
+            try{ if(typeof SFX!=="undefined"&&SFX.heal) SFX.heal(); }catch(e){}
+            const lines=[];
+            if(S.companion) lines.push(`<b>${esc(S.companion.name)}</b> se acurruca cerca y te arranca una sonrisa.`);
+            if(S.ally) lines.push(`<b>${esc(S.ally.name)}</b> repasa el equipo contigo y brinda por seguir vivos.`);
+            pendingNotes.push(`<span class="fx good">${lines.join(" ")} (Cordura +2)</span>`);
+            homeScene();
+          });
+        }
+      }catch(e){}
+    };
+  }
+}catch(e){}
+
+/* 4. Arreglar venta de "bomba" en el portScene activo (el de v3) */
+try{
+  if(typeof portScene==="function"){
+    const _ps22=portScene;
+    portScene=function(){
+      _ps22();
+      try{
+        if(!S) return;
+        const ch=document.querySelector(".scene-body .choices");
+        if(!ch||ch.querySelector("#btnSellBomba")) return;
+        const b=document.createElement("button");
+        b.className="choice"; b.id="btnSellBomba";
+        const qty=S.items.bomba||0;
+        b.disabled=!(qty>0);
+        b.innerHTML=`<b>Vender bomba alquímica a un coleccionista</b><small>Tienes ${qty} · pagan 95–110 oro</small>`;
+        b.addEventListener("click",()=>{
+          if(!(S.items.bomba>0)) return;
+          S.items.bomba--;
+          const g=rnd(95,110); fx.gold(g);
+          pendingNotes.push(`<span class="fx gold">Un coleccionista del puerto te paga ${g} de oro por la bomba. «Artefactos así ya no se fabrican», suspira.</span>`);
+          portScene();
+        });
+        const back=ch.lastElementChild;
+        if(back) ch.insertBefore(b,back); else ch.appendChild(b);
+      }catch(e){}
+    };
+  }
+}catch(e){}
+
+/* 5. Bloquear botón "Tirada con suerte" cuando C.busy es true */
+try{
+  if(typeof renderCombat==="function"){
+    const _rc22=renderCombat;
+    renderCombat=function(){
+      _rc22();
+      try{
+        if(C&&C.busy){
+          document.querySelectorAll(".combat-grid button").forEach(b=>b.disabled=true);
+        }
+      }catch(e){}
+    };
+  }
+}catch(e){}
+
+/* 6. Registrar las piezas de colección de Cap. XIII–L en COLLECTIBLES para que no salga 24/18 */
+try{
+  if(typeof COLLECTIBLES!=="undefined"&&typeof collectV4==="function"){
+    const _cv22=collectV4;
+    collectV4=function(id,name){
+      if(!COLLECTIBLES.some(x=>x.id===id)) COLLECTIBLES.push({id,name,from:"Historia principal"});
+      return _cv22(id,name);
+    };
+    [
+      ["corona_ceniza","Corona de ceniza","Capítulo XIII"],
+      ["corazon_madre","Corazón de la Madre","Capítulo XIV"],
+      ["arena_djinn","Arena del djinn","Capítulo XVI"],
+      ["cadena_plata","Eslabón de plata de Nubaria","Capítulo XVII"],
+      ["urna_lyra","Urna del recuerdo de Lyra","Capítulo XVIII"],
+      ["bandera_vela","Bandera de Vela Roja","Capítulo XIX"],
+      ["botella_ano","Botella de un año","Capítulo XX"],
+      ["corazon_cristal","Corazón de cristal","Capítulo XXI"],
+      ["acta_juicio","Acta del gran juicio","Capítulo XXII"],
+      ["manual","Manual de correcciones imposibles","Capítulo XXIII"],
+      ["trofeo_lunas","Trofeo de las Dos Lunas","Capítulo XXIV"],
+      ["mitad_corona","Mitad de la Corona Partida","Capítulo XXV"],
+      ["pluma_prima","Pluma rota de Prima","Capítulo XXVI"],
+      ["gota_tinta","Gota de tinta que no olvida","Capítulo XXVII"],
+      ["hoja_bosque","Hoja del Bosque Susurrante","Capítulo XXVIII"],
+      ["pancarta","Pancarta de los descartados","Capítulo XXIX"],
+      ["pagina_hoja","La primera página de Hoja","Capítulo XXX"],
+      ["sello_severa","Sello de la Emperatriz","Capítulo XXXI"],
+      ["pluma_primera","Réplica de la Pluma Primera","Capítulo XXXII"],
+      ["manifiesto","Manifiesto de la alegría obligatoria","Capítulo XXXIII"],
+      ["lapida_voto","Lápida del voto de los muertos","Capítulo XXXIV"],
+      ["esquina_pagina","Esquina de la Página en Blanco","Capítulo XXXV"],
+      ["te_titan","Hoja de té del Titán","Capítulo XXXVI"],
+      ["carta_dioses","Carta de los dioses jubilados","Capítulo XXXVII"],
+      ["vela_madre","Vela que no se gasta","Capítulo XXXVIII"],
+      ["sentencia","Sentencia del juicio de Aurelion","Capítulo XXXIX"],
+      ["servilleta","Servilleta de la cena del domingo","Capítulo XL"],
+      ["licencia_bronce","Licencia de Bronce heredada","Capítulo XLI"],
+      ["yelmo_primero","Yelmo de la primera guardia","Capítulo XLII"],
+      ["ola_madre","Ola perfecta de la Madre","Capítulo XLIII"],
+      ["piedra_espalda","Piedra de la Espalda del Mundo","Capítulo XLIV"],
+      ["farol_cielo","Farol del cielo sin lunas","Capítulo XLV"],
+      ["servilleta_final","Servilleta de la convergencia","Capítulo XLVI"],
+      ["maleta_ceniza","Maleta de Ceniza","Capítulo XLVII"],
+      ["nota_puerta","Nota de la puerta abierta","Capítulo XLVIII"],
+      ["frase_vispera","La frase de la víspera","Capítulo XLIX"],
+      ["ultima_pagina","La última página","Capítulo L"]
+    ].forEach(([id,name,from])=>{ if(!COLLECTIBLES.some(x=>x.id===id)) COLLECTIBLES.push({id,name,from}); });
+  }
+}catch(e){}
+
+/* 7. Bonus de Noctámbulo bajo escenas nocturnas ("luna", "noche", "mazmorra", "corazon", "corona") */
+try{
+  if(typeof doCheck==="function"){
+    const _dc22=doCheck;
+    doCheck=function(stat,dc,opts){
+      const r=_dc22(stat,dc,opts);
+      try{
+        const art=document.querySelector(".scene-art")?document.querySelector(".scene-art").getAttribute("data-mood"):"";
+        if(S&&S.trait==="noctambulo"&&["luna","mazmorra","corazon","corona","dragon"].includes(art)){
+          r.total+=1; r.ok=r.total>=dc||r.roll===20;
+          r.html=r.html.replace(" = "," +1 (noctámbulo) = ");
+        }
+      }catch(e){}
+      return r;
+    };
+  }
+}catch(e){}
+
+/* 8. Texto de m8 post-traición */
+try{
+  if(typeof renderScene==="function"){
+    const _rs22=renderScene;
+    renderScene=function(o){
+      _rs22(o);
+      try{
+        if(S&&S.flags&&(S.flags.serapioTraitor||S.flags.ch6done)){
+          const tw=document.createTreeWalker($("sceneHost"),NodeFilter.SHOW_TEXT); let n;
+          while(n=tw.nextNode()){
+            if(n.nodeValue.includes("Serapio, maestro del gremio")||n.nodeValue.includes("Serapio se levanta")){
+              n.nodeValue=n.nodeValue.replace(/Serapio, maestro del gremio/g,"Roco, maestro interino del gremio").replace(/Serapio se levanta/g,"Roco se levanta");
+            }
+          }
+        }
+      }catch(e){}
+    };
+  }
+}catch(e){}
+
+console.log("%c🛠️ Vida de Aventurero — v22.1 activa","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 </body>

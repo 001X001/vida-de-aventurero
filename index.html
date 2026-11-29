@@ -1659,7 +1659,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23 · 50 capítulos · v23</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.1 · 50 capítulos · v23.1</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -6933,6 +6933,8 @@ try{
   completeMission=function(mid){
     const m=MISSIONS.find(x=>x.id===mid); S.missions[mid]=true;
     fx.gold(m.gold); fx.fame(m.fame);
+    if(mid==="m1"&&!S.flags.v231m1){ S.flags.v231m1=true; S.items.anillo=(S.items.anillo||0)+1; pendingNotes.push(`<span class="fx gold">Anselmo te dio el anillo de su abuelo: <b>Anillo de plata</b> guardado en tu mochila.</span>`); }
+    if(mid==="m5"&&!S.flags.v231m5){ S.flags.v231m5=true; S.items.amuleto=(S.items.amuleto||0)+1; if(!S.flags.amuletBought){ S.flags.amuletBought=true; S.stats.SUE+=2; } pendingNotes.push(`<span class="fx gold">Marta te talló un amuleto de madera: <b>Amuleto de la suerte</b> en tu mochila (Suerte +2).</span>`); }
     if(MISSIONS.every(x=>S.missions[x.id])) unlock("a7");
     const st=MISSION_STORY[mid]||{};
     renderScene({cap:"Gremio de aventureros",art:"gremio",title:"Misión cumplida",
@@ -8678,6 +8680,14 @@ window.bagSheet=function(){
       <div class="v14-cell">${BAG_ICONS.armadura}<b>${esc(armorObj().name)}</b><small>Armadura · def. +${armorObj().def}</small></div>
     </div>
     <p class="flavor" style="margin:0 0 6px">Inspiración: ${S.luck} · Ropa: ${esc(outfitNames[S.look.outfit]||S.look.outfit)}</p>`;
+  if(S.companion||S.flags.egg||S.ally){
+    html+=`<div class="v14-cat">Compañero y aliados</div><div class="v14-grid">`;
+    if(S.companion) html+=`<div class="v14-cell">${BAG_ICONS.objeto}<b>${esc(S.companion.name)}</b><small>${esc(S.companion.perk)}</small></div>`;
+    if(S.flags.egg&&!S.companion) html+=`<div class="v14-cell">${BAG_ICONS.objeto}<b>Huevo misterioso</b><small>Incubación ${Math.min(3,S.eggDays)}/3 · descansa en la taberna</small></div>`;
+    if(S.ally) html+=`<div class="v14-cell">${BAG_ICONS.objeto}<b>${esc(S.ally.name)}</b><small>Aliado de viaje</small></div>`;
+    html+=`</div>`;
+  }
+  html+=`<div class="v14-cat">Colección</div><div class="kv"><span>Piezas de colección</span><b>${collCount()}/${COLLECTIBLES.length}</b></div><button class="big-btn ghost" style="margin-bottom:8px" onclick="lifeSheet()">Ver mi colección y mi vida en el valle</button>`;
   ["Pociones y mente","Comida","Objetos","Botín vendible"].forEach(c=>{
     if(!cats[c]) return;
     html+=`<div class="v14-cat">${c}</div><div class="v14-grid">`+cats[c].map(id=>{
@@ -11647,6 +11657,24 @@ window.bagSheet=function(){
 };
 
 console.log("%c💍 Vida de Aventurero — v23 Accesorios y Equipo Adicional activos","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+<script>
+/* ===== v23.1: recompensas de misiones que se prometían y no llegaban + compañero/huevo en la Mochila ===== */
+(function(){
+"use strict";
+function grant231(){
+  try{
+    if(!S||!S.missions) return;
+    if(S.missions.m1&&!S.flags.v231m1){ S.flags.v231m1=true; S.items.anillo=(S.items.anillo||0)+1; toastMsg("Anillo recuperado","El anillo del abuelo de Anselmo ya está en tu mochila."); }
+    if(S.missions.m5&&!S.flags.v231m5){ S.flags.v231m5=true; S.items.amuleto=(S.items.amuleto||0)+1; if(!S.flags.amuletBought){ S.flags.amuletBought=true; S.stats.SUE+=2; } toastMsg("Amuleto recuperado","El amuleto de madera de Marta ya está en tu mochila."); }
+  }catch(e){}
+}
+try{
+  if(typeof homeScene==="function"){ const _hs231=homeScene; homeScene=function(){ grant231(); _hs231(); }; }
+  if(typeof bagSheet==="function"){ const _bg231=bagSheet; bagSheet=function(){ grant231(); _bg231(); }; }
+}catch(e){}
+console.log("%c🎒 Vida de Aventurero — v23.1 activa","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 </body>

@@ -4678,5 +4678,1618 @@ renderScene=function(o){
   while(n=tw.nextNode()){ let v=n.nodeValue, ch=false; for(const [a,b] of swaps){ if(v.includes(a)){ v=v.split(a).join(b); ch=true; } } if(ch)n.nodeValue=v; }
 };
 </script>
+<style>
+/* ===== MEJORAS VISUALES v6: Sprites, Escenas, Armas y Animaciones ===== */
+
+/* --- Sprites de personaje mejorados --- */
+.scene-art { height: 230px; }
+.scene-art .hero-sprite { position:absolute; bottom:14px; left:50%; transform:translateX(-50%); z-index:3; animation: heroFloat 3.8s ease-in-out infinite; }
+@keyframes heroFloat { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(-9px)} }
+
+/* Fondos de escena mejorados con capas */
+.scene-art .bg-layer { position:absolute; inset:0; z-index:0; overflow:hidden; }
+.scene-art .bg-layer canvas { width:100%; height:100%; }
+
+/* Efectos de partículas flotantes */
+.scene-art .fx-particles { position:absolute; inset:0; z-index:2; pointer-events:none; overflow:hidden; }
+.scene-art .fx-particles span { position:absolute; border-radius:50%; animation: fxDrift linear infinite; opacity:0; }
+@keyframes fxDrift { 0%{opacity:0;transform:translateY(100%) scale(.5)} 15%{opacity:.8} 85%{opacity:.6} 100%{opacity:0;transform:translateY(-20px) scale(1.2)} }
+
+/* Mejora de elección con hover glow */
+.choice { transition: border-color .18s, transform .12s, box-shadow .18s !important; }
+.choice:hover:not(:disabled) { box-shadow: 0 0 0 2px color-mix(in srgb,var(--gold) 35%,transparent), 0 4px 16px rgba(0,0,0,.18) !important; transform: translateY(-1px) !important; }
+.choice.primary:hover:not(:disabled) { box-shadow: 0 0 0 2px color-mix(in srgb,var(--accent) 50%,transparent), 0 6px 20px rgba(140,47,27,.25) !important; }
+
+/* Arena de combate mejorada */
+.arena-stage { min-height:200px; }
+.fighter .f-art svg { width:92px; height:92px; }
+.fighter.hero .f-art svg { filter: drop-shadow(0 0 12px rgba(80,200,80,.4)); }
+.fighter.foe .f-art svg { filter: drop-shadow(0 0 12px rgba(200,80,80,.4)); }
+
+/* Efecto de arma en ataque */
+.weapon-trail { position:absolute; z-index:7; pointer-events:none; }
+.weapon-trail svg { animation: weaponSlash .4s ease forwards; opacity:0; }
+@keyframes weaponSlash { 0%{opacity:0;transform:rotate(-30deg) scale(.6)} 30%{opacity:1;transform:rotate(15deg) scale(1.2)} 100%{opacity:0;transform:rotate(45deg) scale(.8) translateX(30px)} }
+
+/* Proyectil de magia */
+.magic-bolt { position:absolute; z-index:7; border-radius:50%; animation: magicShot .5s ease forwards; }
+@keyframes magicShot { 0%{opacity:1;left:28%;top:40%} 100%{opacity:0;left:68%;top:38%;transform:scale(1.8)} }
+
+/* Efecto sagrado */
+.holy-burst { position:absolute; z-index:7; border-radius:50%; border:3px solid #f0d060; animation: holyPulse .6s ease forwards; }
+@keyframes holyPulse { 0%{opacity:0;transform:scale(.3)} 50%{opacity:1;transform:scale(1.4)} 100%{opacity:0;transform:scale(2)} }
+
+/* Flecha de pícaro */
+.shadow-dash { position:absolute; z-index:7; animation: shadowMove .35s ease forwards; }
+@keyframes shadowMove { 0%{opacity:0;left:28%;top:35%} 60%{opacity:1;left:60%;top:35%} 100%{opacity:0;left:70%;top:35%} }
+
+/* Escenas: landscape animados en canvas */
+.scene-bg-anim { position:absolute; inset:0; z-index:0; }
+.scene-bg-anim canvas { width:100%; height:100%; display:block; }
+
+/* Capa de viñeta */
+.scene-art::after { content:""; position:absolute; inset:0; z-index:1; background: radial-gradient(ellipse at 50% 110%, rgba(0,0,0,.35) 0%, transparent 70%); pointer-events:none; }
+
+/* Nombre del arma en combate */
+.weapon-label { display:inline-block; font-family:Cinzel,serif; font-size:12px; font-weight:800; color:var(--gold); background:color-mix(in srgb,var(--gold-soft) 30%,transparent); border:1px solid var(--gold); border-radius:99px; padding:1px 9px; margin-left:6px; vertical-align:middle; }
+
+/* Efectos de estado */
+.status-fx { position:absolute; top:8px; left:50%; transform:translateX(-50%); z-index:8; font-family:Cinzel,serif; font-weight:900; font-size:13px; color:#ffe97a; text-shadow:0 1px 8px rgba(0,0,0,.7); pointer-events:none; animation: statusPop .9s ease forwards; white-space:nowrap; }
+@keyframes statusPop { 0%{opacity:0;transform:translateX(-50%) translateY(6px)} 20%{opacity:1;transform:translateX(-50%) translateY(0)} 80%{opacity:1} 100%{opacity:0;transform:translateX(-50%) translateY(-10px)} }
+
+/* Barra de enemigo animada */
+.fighter .f-bar i { transition: width .6s cubic-bezier(.4,0,.2,1) !important; }
+
+/* Pulso en crítico */
+@keyframes critPulse { 0%,100%{box-shadow:none} 50%{box-shadow:0 0 0 6px rgba(255,220,80,.4)} }
+.arena-stage.crit-flash { animation: critPulse .5s ease 2; }
+
+/* Personaje según clase */
+.cls-warrior svg { filter: drop-shadow(0 0 10px rgba(200,100,50,.5)); }
+.cls-mage svg { filter: drop-shadow(0 0 14px rgba(100,150,255,.6)); }
+.cls-rogue svg { filter: drop-shadow(0 0 10px rgba(100,200,100,.4)); }
+.cls-cleric svg { filter: drop-shadow(0 0 14px rgba(255,230,100,.5)); }
+</style>
+
+<script>
+"use strict";
+/* ===== PARCHE VISUAL v6 ===== */
+(function(){
+
+/* --- Sprites SVG mejorados para personajes del héroe por clase --- */
+const HERO_SPRITES = {
+  guerrero: `<svg viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg">
+    <defs><radialGradient id="hg1" cx="50%" cy="30%"><stop offset="0%" stop-color="#f5c99a"/><stop offset="100%" stop-color="#c8894a"/></radialGradient>
+    <radialGradient id="hg2" cx="50%" cy="50%"><stop offset="0%" stop-color="#8c9fb5"/><stop offset="100%" stop-color="#4a6080"/></radialGradient></defs>
+    <!-- piernas --> <rect x="19" y="65" width="10" height="20" rx="3" fill="#3a4a60"/>
+    <rect x="31" y="65" width="10" height="20" rx="3" fill="#3a4a60"/>
+    <!-- botas --> <rect x="17" y="78" width="14" height="8" rx="2" fill="#2a2015"/>
+    <rect x="29" y="78" width="14" height="8" rx="2" fill="#2a2015"/>
+    <!-- cuerpo-armadura --> <rect x="14" y="38" width="32" height="30" rx="5" fill="url(#hg2)"/>
+    <rect x="14" y="38" width="32" height="6" rx="3" fill="#6a7f98"/>
+    <!-- pauldrons --> <ellipse cx="12" cy="43" rx="8" ry="6" fill="#6a7f98"/>
+    <ellipse cx="48" cy="43" rx="8" ry="6" fill="#6a7f98"/>
+    <!-- brazo izq + escudo --> <rect x="2" y="40" width="8" height="22" rx="3" fill="#6a7f98"/>
+    <rect x="-2" y="39" width="10" height="18" rx="3" fill="#8c2f1b" stroke="#c8552f" stroke-width="1.5"/>
+    <!-- brazo der + espada --> <rect x="50" y="40" width="8" height="22" rx="3" fill="#6a7f98"/>
+    <rect x="56" y="30" width="4" height="28" rx="1" fill="#c0c8d8"/>
+    <rect x="52" y="40" width="12" height="3" rx="1" fill="#a5761f"/>
+    <!-- cuello --> <rect x="24" y="30" width="12" height="10" rx="3" fill="#f0a060"/>
+    <!-- cabeza --> <ellipse cx="30" cy="22" rx="12" ry="13" fill="url(#hg1)"/>
+    <!-- casco --> <path d="M18 22 Q18 8 30 8 Q42 8 42 22 L38 22 Q38 12 30 12 Q22 12 22 22Z" fill="#6a7f98"/>
+    <rect x="18" y="20" width="24" height="4" rx="1" fill="#8c9fb5"/>
+    <!-- ojos --> <circle cx="25" cy="22" r="2" fill="#2a1a08"/>
+    <circle cx="35" cy="22" r="2" fill="#2a1a08"/>
+    <!-- gesto boca --> <path d="M26 28 Q30 31 34 28" stroke="#8a4a20" stroke-width="1.5" fill="none"/>
+  </svg>`,
+  picaro: `<svg viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg">
+    <defs><radialGradient id="pg1" cx="50%" cy="30%"><stop offset="0%" stop-color="#e8c48a"/><stop offset="100%" stop-color="#b87a40"/></radialGradient></defs>
+    <!-- piernas --> <rect x="20" y="64" width="9" height="22" rx="3" fill="#2a2030"/>
+    <rect x="31" y="66" width="9" height="20" rx="3" fill="#2a2030"/>
+    <!-- botas --> <rect x="18" y="79" width="13" height="7" rx="2" fill="#1a1015"/>
+    <rect x="29" y="82" width="13" height="5" rx="2" fill="#1a1015"/>
+    <!-- capa trasera --> <path d="M10 42 Q10 80 20 88 Q30 92 40 88 Q50 80 50 42Z" fill="#1a1a2a" opacity=".7"/>
+    <!-- cuerpo --> <rect x="16" y="38" width="28" height="28" rx="5" fill="#2a2a3a"/>
+    <!-- cinturón --> <rect x="14" y="58" width="32" height="5" rx="2" fill="#a5761f"/>
+    <!-- brazos --> <rect x="6" y="40" width="8" height="20" rx="3" fill="#2a2a3a"/>
+    <rect x="46" y="40" width="8" height="20" rx="3" fill="#2a2a3a"/>
+    <!-- daga --> <rect x="52" y="38" width="3" height="20" rx="1" fill="#c0c8d8" transform="rotate(10,53,48)"/>
+    <rect x="49" y="45" width="8" height="2.5" rx="1" fill="#a5761f" transform="rotate(10,53,46)"/>
+    <!-- cuello --> <rect x="24" y="30" width="12" height="10" rx="3" fill="#d89060"/>
+    <!-- capucha --> <ellipse cx="30" cy="22" rx="12" ry="13" fill="url(#pg1)"/>
+    <path d="M16 22 Q16 6 30 6 Q44 6 44 22 L40 22 Q40 10 30 10 Q20 10 20 22Z" fill="#1a1a2a"/>
+    <path d="M16 22 L18 28 Q30 32 42 28 L44 22Z" fill="#1a1a2a" opacity=".5"/>
+    <!-- ojos brillantes --> <circle cx="25" cy="22" r="2.2" fill="#20a060"/>
+    <circle cx="35" cy="22" r="2.2" fill="#20a060"/>
+    <circle cx="25.5" cy="21.5" r=".6" fill="#fff"/>
+    <circle cx="35.5" cy="21.5" r=".6" fill="#fff"/>
+    <!-- sonrisa pícara --> <path d="M25 27 Q30 32 35 27" stroke="#805020" stroke-width="1.5" fill="none"/>
+  </svg>`,
+  mago: `<svg viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg">
+    <defs><radialGradient id="mg1" cx="50%" cy="30%"><stop offset="0%" stop-color="#f0e0c0"/><stop offset="100%" stop-color="#c09060"/></radialGradient>
+    <radialGradient id="mg2" cx="50%" cy="50%"><stop offset="0%" stop-color="#5060b0"/><stop offset="100%" stop-color="#2a3070"/></radialGradient></defs>
+    <!-- piernas bata --> <path d="M15 60 Q12 85 20 88 Q30 90 40 88 Q48 85 45 60Z" fill="url(#mg2)"/>
+    <!-- cuerpo-túnica --> <rect x="12" y="34" width="36" height="30" rx="8" fill="url(#mg2)"/>
+    <!-- estrellas túnica --> <circle cx="22" cy="45" r="1.5" fill="#c0a0ff" opacity=".8"/>
+    <circle cx="38" cy="50" r="1" fill="#c0a0ff" opacity=".6"/>
+    <circle cx="30" cy="42" r="2" fill="#8060d0" opacity=".7"/>
+    <!-- brazos --> <rect x="4" y="36" width="8" height="22" rx="4" fill="url(#mg2)"/>
+    <rect x="48" y="36" width="8" height="22" rx="4" fill="url(#mg2)"/>
+    <!-- báculo --> <rect x="52" y="10" width="4" height="52" rx="2" fill="#6a4a2a"/>
+    <circle cx="54" cy="12" r="8" fill="#4040a0" opacity=".7"/>
+    <circle cx="54" cy="12" r="5" fill="#8060ff" opacity=".9"/>
+    <circle cx="54" cy="12" r="3" fill="#c0a0ff"/>
+    <!-- cuello --> <rect x="24" y="28" width="12" height="8" rx="3" fill="#d8b080"/>
+    <!-- cabeza --> <ellipse cx="30" cy="20" rx="12" ry="13" fill="url(#mg1)"/>
+    <!-- sombrero --> <ellipse cx="30" cy="10" rx="16" ry="4" fill="#2a3070"/>
+    <path d="M22 10 Q30 -5 38 10Z" fill="#2a3070"/>
+    <ellipse cx="30" cy="8" rx="2" ry="1" fill="#8060ff" opacity=".8"/>
+    <!-- ojos sabios --> <circle cx="25" cy="20" r="2.5" fill="#6040a0"/>
+    <circle cx="35" cy="20" r="2.5" fill="#6040a0"/>
+    <circle cx="25.5" cy="19.5" r=".8" fill="#fff"/>
+    <circle cx="35.5" cy="19.5" r=".8" fill="#fff"/>
+    <!-- barba --> <path d="M24 26 Q30 32 36 26 Q33 34 30 36 Q27 34 24 26Z" fill="#c8a870"/>
+  </svg>`,
+  clerigo: `<svg viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg">
+    <defs><radialGradient id="cg1" cx="50%" cy="30%"><stop offset="0%" stop-color="#f8e8c0"/><stop offset="100%" stop-color="#d4a060"/></radialGradient>
+    <radialGradient id="cg2" cx="50%" cy="50%"><stop offset="0%" stop-color="#d0c060"/><stop offset="100%" stop-color="#907020"/></radialGradient></defs>
+    <!-- piernas hábito --> <path d="M15 58 Q13 85 22 88 Q30 90 38 88 Q47 85 45 58Z" fill="#f0f0e0"/>
+    <!-- cuerpo --> <rect x="12" y="34" width="36" height="28" rx="6" fill="#f0f0e0"/>
+    <!-- cruz en pecho --> <rect x="28" y="38" width="4" height="14" rx="1" fill="url(#cg2)"/>
+    <rect x="23" y="43" width="14" height="4" rx="1" fill="url(#cg2)"/>
+    <!-- capa --> <path d="M12 34 L6 38 L6 65 L18 60Z" fill="#e8d890"/>
+    <path d="M48 34 L54 38 L54 65 L42 60Z" fill="#e8d890"/>
+    <!-- brazos --> <rect x="4" y="36" width="8" height="20" rx="4" fill="#f0f0e0"/>
+    <rect x="48" y="36" width="8" height="20" rx="4" fill="#f0f0e0"/>
+    <!-- maza sagrada --> <rect x="52" y="30" width="4" height="28" rx="2" fill="#a5761f"/>
+    <circle cx="54" cy="30" r="7" fill="url(#cg2)"/>
+    <circle cx="54" cy="30" r="4" fill="#ffe090"/>
+    <!-- cuello --> <rect x="24" y="28" width="12" height="8" rx="3" fill="#f0c890"/>
+    <!-- cabeza --> <ellipse cx="30" cy="20" rx="12" ry="13" fill="url(#cg1)"/>
+    <!-- aureola --> <ellipse cx="30" cy="12" rx="14" ry="4" fill="none" stroke="#ffe090" stroke-width="2.5" opacity=".7"/>
+    <!-- tocado --> <path d="M18 18 Q18 6 30 6 Q42 6 42 18" fill="#e8d890"/>
+    <!-- ojos bondadosos --> <circle cx="25" cy="21" r="2.2" fill="#4a3010"/>
+    <circle cx="35" cy="21" r="2.2" fill="#4a3010"/>
+    <circle cx="25.5" cy="20.5" r=".7" fill="#fff"/>
+    <circle cx="35.5" cy="20.5" r=".7" fill="#fff"/>
+    <!-- sonrisa cálida --> <path d="M25 27 Q30 32 35 27" stroke="#a07030" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  </svg>`
+};
+
+/* --- Sprites SVG de enemigos mejorados --- */
+const ENEMY_SPRITES = {
+  rata:`<svg viewBox="0 0 60 70" xmlns="http://www.w3.org/2000/svg"><ellipse cx="30" cy="45" rx="20" ry="15" fill="#6a5a4a"/><circle cx="30" cy="30" r="12" fill="#6a5a4a"/><ellipse cx="10" cy="20" rx="5" ry="9" fill="#8a7a6a"/><ellipse cx="50" cy="20" rx="5" ry="9" fill="#8a7a6a"/><circle cx="25" cy="28" r="2.5" fill="#ff4040"/><circle cx="35" cy="28" r="2.5" fill="#ff4040"/><path d="M25 36 Q30 40 35 36" stroke="#4a2a1a" stroke-width="1.5" fill="none"/><line x1="20" y1="36" x2="6" y2="38" stroke="#8a7a6a" stroke-width="1"/><line x1="20" y1="38" x2="6" y2="42" stroke="#8a7a6a" stroke-width="1"/><line x1="40" y1="36" x2="54" y2="38" stroke="#8a7a6a" stroke-width="1"/><path d="M48 55 Q52 65 46 68 Q40 70 42 62" stroke="#6a5a4a" stroke-width="2" fill="none"/></svg>`,
+  lobo:`<svg viewBox="0 0 70 70" xmlns="http://www.w3.org/2000/svg"><ellipse cx="35" cy="45" rx="25" ry="18" fill="#5a6070"/><circle cx="20" cy="30" r="14" fill="#5a6070"/><polygon points="14,20 18,8 22,20" fill="#7a8090"/><polygon points="10,22 15,10 20,22" fill="#8a909a"/><circle cx="16" cy="29" r="2.5" fill="#ffe040" opacity=".9"/><circle cx="24" cy="29" r="2.5" fill="#ffe040" opacity=".9"/><ellipse cx="20" cy="34" rx="5" ry="3" fill="#4a4a5a"/><path d="M16 36 Q20 40 24 36" stroke="#c05050" stroke-width="1.5" fill="none"/><path d="M58 48 Q65 55 62 62 Q58 68 54 60" stroke="#5a6070" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+  bandido:`<svg viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="64" width="9" height="22" rx="3" fill="#3a2a1a"/><rect x="31" y="64" width="9" height="22" rx="3" fill="#3a2a1a"/><rect x="14" y="38" width="32" height="30" rx="5" fill="#5a4030"/><rect x="6" y="40" width="8" height="20" rx="3" fill="#5a4030"/><rect x="46" y="40" width="8" height="20" rx="3" fill="#5a4030"/><rect x="52" y="30" width="4" height="24" rx="1" fill="#c0c8d8"/><rect x="48" y="40" width="12" height="3" rx="1" fill="#8a6a2a"/><rect x="24" y="28" width="12" height="12" rx="3" fill="#c09060"/><ellipse cx="30" cy="20" rx="12" ry="13" fill="#c09060"/><path d="M18 20 L18 14 Q30 10 42 14 L42 20Z" fill="#2a1a08"/><path d="M20 20 L22 24 Q30 26 38 24 L40 20Z" fill="#2a1a08" opacity=".5"/><circle cx="25" cy="21" r="2" fill="#2a1a08"/><circle cx="35" cy="21" r="2" fill="#2a1a08"/><path d="M26 27 L34 27" stroke="#8a4a20" stroke-width="1.5"/></svg>`,
+  esqueleto:`<svg viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg"><defs><filter id="sf"><feGlow/></filter></defs><rect x="22" y="66" width="7" height="22" rx="2" fill="#d8dce0" stroke="#a0a8b0" stroke-width="1"/><rect x="31" y="66" width="7" height="22" rx="2" fill="#d8dce0" stroke="#a0a8b0" stroke-width="1"/><rect x="16" y="38" width="28" height="30" rx="4" fill="#c8ccd0" stroke="#a0a8b0" stroke-width="1"/><line x1="30" y1="38" x2="30" y2="68" stroke="#a0a8b0" stroke-width="2"/><line x1="16" y1="52" x2="44" y2="52" stroke="#a0a8b0" stroke-width="2"/><rect x="4" y="40" width="10" height="22" rx="3" fill="#c8ccd0" stroke="#a0a8b0" stroke-width="1"/><rect x="46" y="40" width="10" height="22" rx="3" fill="#c8ccd0" stroke="#a0a8b0" stroke-width="1"/><rect x="51" y="22" width="4" height="28" rx="1" fill="#a0a8b0"/><rect x="24" y="28" width="12" height="10" rx="2" fill="#c8ccd0" stroke="#a0a8b0" stroke-width="1"/><ellipse cx="30" cy="18" rx="13" ry="14" fill="#d8dce0" stroke="#a0a8b0" stroke-width="1.5"/><ellipse cx="24" cy="17" rx="4" ry="4.5" fill="#2a3a50"/><ellipse cx="36" cy="17" rx="4" ry="4.5" fill="#2a3a50"/><circle cx="24" cy="17" r="2" fill="#40e0a0" opacity=".8"/><circle cx="36" cy="17" r="2" fill="#40e0a0" opacity=".8"/><path d="M23 25 L26 23 L29 25 L32 23 L35 25 L38 23" stroke="#a0a8b0" stroke-width="1.5" fill="none"/></svg>`,
+  arana:`<svg viewBox="0 0 90 70" xmlns="http://www.w3.org/2000/svg"><line x1="12" y1="20" x2="35" y2="40" stroke="#3a2a1a" stroke-width="3"/><line x1="8" y1="35" x2="35" y2="45" stroke="#3a2a1a" stroke-width="3"/><line x1="10" y1="52" x2="35" y2="50" stroke="#3a2a1a" stroke-width="3"/><line x1="78" y1="20" x2="55" y2="40" stroke="#3a2a1a" stroke-width="3"/><line x1="82" y1="35" x2="55" y2="45" stroke="#3a2a1a" stroke-width="3"/><line x1="80" y1="52" x2="55" y2="50" stroke="#3a2a1a" stroke-width="3"/><ellipse cx="45" cy="30" rx="16" ry="12" fill="#2a1a08"/><ellipse cx="45" cy="48" rx="22" ry="17" fill="#3a2010"/><circle cx="38" cy="26" r="3" fill="#ff4000"/><circle cx="45" cy="24" r="3" fill="#ff4000"/><circle cx="52" cy="26" r="3" fill="#ff4000"/><circle cx="34" cy="32" r="2.5" fill="#ff4000"/><circle cx="56" cy="32" r="2.5" fill="#ff4000"/><path d="M38 36 Q45 42 52 36" stroke="#ff8000" stroke-width="2" fill="none"/></svg>`,
+  orco:`<svg viewBox="0 0 70 90" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="66" width="12" height="22" rx="4" fill="#4a6030"/><rect x="38" y="66" width="12" height="22" rx="4" fill="#4a6030"/><rect x="12" y="38" width="46" height="32" rx="8" fill="#5a7040"/><rect x="2" y="38" width="12" height="26" rx="5" fill="#5a7040"/><rect x="56" y="38" width="12" height="26" rx="5" fill="#5a7040"/><rect x="-4" y="44" width="16" height="6" rx="3" fill="#c0c8a0"/><rect x="58" y="44" width="20" height="10" rx="3" fill="#8a6020" transform="rotate(-20,68,49)"/><rect x="22" y="28" width="26" height="12" rx="4" fill="#6a8050"/><ellipse cx="35" cy="20" rx="18" ry="16" fill="#6a8050"/><ellipse cx="22" cy="14" rx="6" ry="5" fill="#8a9a68"/><ellipse cx="48" cy="14" rx="6" ry="5" fill="#8a9a68"/><circle cx="28" cy="20" r="4" fill="#c04030"/><circle cx="42" cy="20" r="4" fill="#c04030"/><circle cx="28" cy="20" r="2" fill="#2a1808"/><circle cx="42" cy="20" r="2" fill="#2a1808"/><path d="M27 29 L30 27 L35 31 L40 27 L43 29" stroke="#405030" stroke-width="1.5" fill="none"/><rect x="30" y="30" width="5" height="6" rx="1" fill="#f0f0d0"/></svg>`,
+  golem:`<svg viewBox="0 0 80 100" xmlns="http://www.w3.org/2000/svg"><rect x="22" y="75" width="14" height="22" rx="3" fill="#808090"/><rect x="44" y="75" width="14" height="22" rx="3" fill="#808090"/><rect x="12" y="40" width="56" height="40" rx="8" fill="#909098"/><rect x="2" y="42" width="14" height="30" rx="5" fill="#909098"/><rect x="64" y="42" width="14" height="30" rx="5" fill="#909098"/><line x1="12" y1="60" x2="68" y2="60" stroke="#6a6a7a" stroke-width="2"/><line x1="40" y1="40" x2="40" y2="80" stroke="#6a6a7a" stroke-width="2"/><rect x="18" y="20" width="44" height="24" rx="6" fill="#a0a0a8"/><rect x="20" y="22" width="40" height="6" rx="3" fill="#b0b0b8"/><ellipse cx="32" cy="32" rx="6" ry="6" fill="#40a0e0" opacity=".9"/><ellipse cx="48" cy="32" rx="6" ry="6" fill="#40a0e0" opacity=".9"/><circle cx="32" cy="32" r="3" fill="#80d0ff"/><circle cx="48" cy="32" r="3" fill="#80d0ff"/><rect x="26" y="38" width="28" height="4" rx="2" fill="#8080a0"/></svg>`,
+  espectro:`<svg viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg"><defs><filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M10 45 Q10 80 20 90 Q30 95 40 90 Q50 80 50 45 Q50 25 30 20 Q10 25 10 45Z" fill="#304060" opacity=".85" filter="url(#glow)"/><path d="M10 80 Q20 75 30 80 Q40 75 50 80 L48 90 Q40 85 30 90 Q20 85 12 90Z" fill="#304060" opacity=".6"/><ellipse cx="24" cy="38" rx="6" ry="6" fill="#60c0ff" opacity=".9" filter="url(#glow)"/><ellipse cx="36" cy="38" rx="6" ry="6" fill="#60c0ff" opacity=".9" filter="url(#glow)"/><circle cx="24" cy="38" r="3" fill="#b0e0ff"/><circle cx="36" cy="38" r="3" fill="#b0e0ff"/><path d="M22 50 Q30 56 38 50" stroke="#80b0d0" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M15 30 Q10 20 20 18" stroke="#60a0c0" stroke-width="1.5" fill="none" opacity=".6"/><path d="M45 30 Q50 20 40 18" stroke="#60a0c0" stroke-width="1.5" fill="none" opacity=".6"/></svg>`,
+  traidor:`<svg viewBox="0 0 65 90" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="64" width="10" height="22" rx="3" fill="#2a1a08"/><rect x="35" y="64" width="10" height="22" rx="3" fill="#2a1a08"/><rect x="13" y="36" width="39" height="32" rx="6" fill="#6a3a1a"/><rect x="40" y="34" width="6" height="4" rx="2" fill="#c0c8d8"/><rect x="4" y="38" width="9" height="22" rx="3" fill="#6a3a1a"/><rect x="52" y="38" width="9" height="22" rx="3" fill="#6a3a1a"/><rect x="55" y="20" width="4" height="32" rx="1" fill="#c8d0e0" transform="rotate(15,57,36)"/><rect x="51" y="34" width="12" height="3" rx="1" fill="#c8552f" transform="rotate(15,57,36)"/><rect x="22" y="28" width="21" height="10" rx="3" fill="#c09070"/><ellipse cx="32" cy="20" rx="13" ry="13" fill="#c09070"/><path d="M19 18 L22 10 Q32 6 42 10 L45 18 L40 20 Q32 14 24 20Z" fill="#3a2010"/><circle cx="26" cy="20" r="2.5" fill="#8a2a1a"/><circle cx="38" cy="20" r="2.5" fill="#8a2a1a"/><path d="M25 27 L28 25 Q32 28 36 25 L39 27" stroke="#6a3a10" stroke-width="1.5" fill="none"/></svg>`,
+  dragon_joven:`<svg viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg"><path d="M5 30 Q2 15 15 12 Q10 25 20 30" fill="#c03020"/><path d="M5 30 Q2 15 15 12" stroke="#e05040" stroke-width="2" fill="none"/><ellipse cx="55" cy="45" rx="35" ry="22" fill="#c03020"/><ellipse cx="20" cy="38" rx="20" ry="16" fill="#d04030"/><path d="M15 30 Q12 10 20 8 Q28 10 25 30Z" fill="#e06050"/><path d="M20 30 Q17 10 25 8 Q33 10 30 30Z" fill="#e06050"/><ellipse cx="20" cy="38" rx="6" ry="4" fill="#f08060"/><circle cx="16" cy="34" r="3.5" fill="#ffe040"/><circle cx="24" cy="34" r="3.5" fill="#ffe040"/><circle cx="16" cy="34" r="1.8" fill="#2a1008"/><circle cx="24" cy="34" r="1.8" fill="#2a1008"/><path d="M14 42 L18 40 L22 44 L26 40 L28 42" stroke="#8a2010" stroke-width="1.5" fill="none"/><path d="M75 25 Q90 20 95 30 Q88 28 82 35Z" fill="#c03020"/><path d="M78 35 Q88 30 92 40 Q86 38 80 44Z" fill="#c03020"/><path d="M50 55 Q48 70 42 75 Q38 70 44 62" fill="#c03020"/><path d="M60 58 Q62 72 68 76 Q72 70 66 63" fill="#c03020"/><path d="M20 42 Q35 50 55 45 Q70 50 80 42" stroke="#e05040" stroke-width="2" fill="none"/></svg>`,
+  vharok:`<svg viewBox="0 0 80 100" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="vg1" cx="50%" cy="50%"><stop offset="0%" stop-color="#4a0030"/><stop offset="100%" stop-color="#200018"/></radialGradient></defs><path d="M14 72 Q12 94 22 98 Q40 103 58 98 Q68 94 66 72Z" fill="url(#vg1)"/><rect x="10" y="38" width="60" height="38" rx="8" fill="url(#vg1)"/><rect x="-2" y="40" width="14" height="30" rx="5" fill="#300020"/><rect x="68" y="40" width="14" height="30" rx="5" fill="#300020"/><rect x="-8" y="44" width="20" height="8" rx="3" fill="#800040" opacity=".9"/><rect x="68" y="44" width="20" height="8" rx="3" fill="#800040" opacity=".9"/><path d="M5 44 Q0 55 8 60Z" fill="#600030"/><path d="M75 44 Q80 55 72 60Z" fill="#600030"/><path d="M12 10 L20 30 L10 36 L20 32" fill="#300020"/><path d="M68 10 L60 30 L70 36 L60 32" fill="#300020"/><rect x="16" y="22" width="48" height="20" rx="6" fill="#400028"/><ellipse cx="40" cy="18" rx="22" ry="20" fill="#300020"/><path d="M18 18 L28 2 L34 16Z" fill="#600040"/><path d="M62 18 L52 2 L46 16Z" fill="#600040"/><ellipse cx="30" cy="17" rx="8" ry="8" fill="#ff0040" opacity=".9"/><ellipse cx="50" cy="17" rx="8" ry="8" fill="#ff0040" opacity=".9"/><circle cx="30" cy="17" r="4" fill="#ff8000"/><circle cx="50" cy="17" r="4" fill="#ff8000"/><circle cx="30" cy="17" r="2" fill="#fff"/><circle cx="50" cy="17" r="2" fill="#fff"/><path d="M28 28 L32 25 L40 30 L48 25 L52 28" stroke="#800040" stroke-width="2" fill="none"/><ellipse cx="40" cy="32" rx="8" ry="4" fill="#600030" opacity=".6"/><rect x="37" y="2" width="6" height="22" rx="3" fill="#800040"/><circle cx="40" cy="2" r="6" fill="#c00060"/><circle cx="40" cy="2" r="3" fill="#ff40a0"/></svg>`,
+  cultista:`<svg viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="64" width="9" height="22" rx="3" fill="#200015"/><rect x="31" y="64" width="9" height="22" rx="3" fill="#200015"/><path d="M10 38 Q12 80 22 88 Q30 92 38 88 Q48 80 50 38Z" fill="#300020"/><rect x="12" y="34" width="36" height="30" rx="6" fill="#2a0018"/><rect x="27" y="38" width="6" height="16" rx="1" fill="#c00060"/><rect x="22" y="46" width="16" height="6" rx="1" fill="#c00060"/><rect x="4" y="36" width="8" height="22" rx="4" fill="#2a0018"/><rect x="48" y="36" width="8" height="22" rx="4" fill="#2a0018"/><rect x="24" y="28" width="12" height="8" rx="3" fill="#c09060"/><ellipse cx="30" cy="20" rx="12" ry="13" fill="#c09060"/><path d="M18 20 Q18 6 30 6 Q42 6 42 20" fill="#200015"/><path d="M20 20 Q22 24 30 24 Q38 24 40 20Z" fill="#200015" opacity=".5"/><circle cx="25" cy="21" r="2.5" fill="#c00060"/><circle cx="35" cy="21" r="2.5" fill="#c00060"/><path d="M25 28 Q30 33 35 28" stroke="#8a3010" stroke-width="1.5" fill="none"/></svg>`,
+  principio:`<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="prin1" cx="50%" cy="50%"><stop offset="0%" stop-color="#fffde0"/><stop offset="60%" stop-color="#ffe040"/><stop offset="100%" stop-color="#ff8000"/></radialGradient></defs><circle cx="40" cy="40" r="34" fill="url(#prin1)" opacity=".15"/><circle cx="40" cy="40" r="22" fill="url(#prin1)" opacity=".4"/><circle cx="40" cy="40" r="12" fill="url(#prin1)" opacity=".9"/><path d="M40 6 L44 28 L40 32 L36 28Z" fill="#fff080"/><path d="M74 40 L52 44 L48 40 L52 36Z" fill="#fff080"/><path d="M40 74 L36 52 L40 48 L44 52Z" fill="#fff080"/><path d="M6 40 L28 36 L32 40 L28 44Z" fill="#fff080"/><path d="M63 17 L50 34 L45 32 L46 26Z" fill="#fff080" opacity=".7"/><path d="M63 63 L46 50 L46 44 L52 46Z" fill="#fff080" opacity=".7"/><path d="M17 63 L30 46 L35 48 L34 54Z" fill="#fff080" opacity=".7"/><path d="M17 17 L34 34 L32 40 L26 36Z" fill="#fff080" opacity=".7"/><circle cx="40" cy="40" r="5" fill="#fff" opacity=".9"/></svg>`
+};
+
+/* --- Escenas de fondo animadas en canvas --- */
+const BG_SCENES = {
+  bosque(canvas){
+    const ctx=canvas.getContext('2d'),W=canvas.width=380,H=canvas.height=230;
+    let t=0;
+    function draw(){
+      ctx.fillStyle='#1a3010'; ctx.fillRect(0,0,W,H);
+      // cielo
+      const sky=ctx.createLinearGradient(0,0,0,H*.5);
+      sky.addColorStop(0,'#1a4a10'); sky.addColorStop(1,'#2d6a20');
+      ctx.fillStyle=sky; ctx.fillRect(0,0,W,H*.5);
+      // sol/luna
+      ctx.fillStyle='rgba(255,220,80,.4)';
+      ctx.beginPath(); ctx.arc(W*.8,40,22,0,Math.PI*2); ctx.fill();
+      // árboles traseros
+      [[60,H*.45],[120,H*.4],[200,H*.42],[300,H*.38],[360,H*.44]].forEach(([x,y])=>{
+        ctx.fillStyle='#1a4a10';
+        ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-28,H); ctx.lineTo(x+28,H); ctx.fill();
+        ctx.fillStyle='#2a6020';
+        ctx.beginPath(); ctx.moveTo(x,y-20); ctx.lineTo(x-24,y+30); ctx.lineTo(x+24,y+30); ctx.fill();
+        ctx.fillStyle='#3a8030';
+        ctx.beginPath(); ctx.moveTo(x,y-38); ctx.lineTo(x-18,y+10); ctx.lineTo(x+18,y+10); ctx.fill();
+      });
+      // suelo
+      const g=ctx.createLinearGradient(0,H*.7,0,H);
+      g.addColorStop(0,'#2d6020'); g.addColorStop(1,'#1a3a10');
+      ctx.fillStyle=g; ctx.fillRect(0,H*.7,W,H*.3);
+      // raíces/hierba
+      for(let i=0;i<12;i++){
+        ctx.strokeStyle='#3a8030'; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(i*34+10,H*.7);
+        ctx.quadraticCurveTo(i*34+10+Math.sin(t*2+i)*6,H*.7-15,i*34+16,H*.7-20);
+        ctx.stroke();
+      }
+      // partículas
+      for(let i=0;i<6;i++){
+        const px=(i*70+t*20+Math.sin(t+i)*15)%W;
+        const py=H*.5+Math.sin(t*.8+i*1.4)*25;
+        ctx.fillStyle=`rgba(100,255,80,${.2+Math.sin(t+i)*.15})`;
+        ctx.beginPath(); ctx.arc(px,py,2.5+Math.sin(t+i),0,Math.PI*2); ctx.fill();
+      }
+      t+=.016; requestAnimationFrame(draw);
+    } draw();
+  },
+  ciudad(canvas){
+    const ctx=canvas.getContext('2d'),W=canvas.width=380,H=canvas.height=230;
+    let t=0;
+    function draw(){
+      // cielo dorado
+      const sky=ctx.createLinearGradient(0,0,0,H*.6);
+      sky.addColorStop(0,'#c86020'); sky.addColorStop(1,'#f0a040');
+      ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+      // sol
+      ctx.fillStyle='rgba(255,200,50,.8)';
+      ctx.beginPath(); ctx.arc(W*.15,H*.2,30,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(255,220,100,.3)';
+      ctx.beginPath(); ctx.arc(W*.15,H*.2,50,0,Math.PI*2); ctx.fill();
+      // edificios fondo
+      [[0,H*.3,60,H*.7],[70,H*.2,50,H*.8],[130,H*.35,70,H*.65],[210,H*.25,55,H*.75],[275,H*.3,60,H*.7],[345,H*.2,45,H*.8]].forEach(([x,y,w,h])=>{
+        ctx.fillStyle='#8c5a1b'; ctx.fillRect(x,y,w,h-y);
+        ctx.fillStyle='#a07030'; ctx.fillRect(x,y,w,8);
+        // ventanas
+        for(let wy=y+15;wy<h-20;wy+=18)for(let wx=x+10;wx<x+w-10;wx+=16){
+          ctx.fillStyle=Math.sin(t*1.5+wx+wy)>.3?'rgba(255,200,80,.8)':'rgba(255,180,60,.2)';
+          ctx.fillRect(wx,wy,8,10);
+        }
+      });
+      // calle
+      ctx.fillStyle='#6a4a1a'; ctx.fillRect(0,H*.7,W,H*.3);
+      ctx.fillStyle='#8a6030'; ctx.fillRect(0,H*.7,W,6);
+      // linterna animada
+      const lanternX=W*.5, lanternY=H*.5;
+      ctx.strokeStyle='#8a6030'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(lanternX,H*.35); ctx.lineTo(lanternX,lanternY); ctx.stroke();
+      ctx.fillStyle=`rgba(255,200,80,${.3+Math.sin(t*2)*.12})`;
+      ctx.beginPath(); ctx.arc(lanternX,lanternY,16,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(255,180,60,.8)';
+      ctx.beginPath(); ctx.arc(lanternX,lanternY,8,0,Math.PI*2); ctx.fill();
+      t+=.016; requestAnimationFrame(draw);
+    } draw();
+  },
+  luna(canvas){
+    const ctx=canvas.getContext('2d'),W=canvas.width=380,H=canvas.height=230;
+    let t=0;
+    function draw(){
+      const sky=ctx.createLinearGradient(0,0,0,H);
+      sky.addColorStop(0,'#080818'); sky.addColorStop(1,'#1a2240');
+      ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+      // luna
+      ctx.fillStyle='rgba(200,210,255,.95)';
+      ctx.beginPath(); ctx.arc(W*.75,H*.2,28,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(150,160,200,.4)';
+      ctx.beginPath(); ctx.arc(W*.75,H*.2,38,0,Math.PI*2); ctx.fill();
+      // estrellas animadas
+      for(let i=0;i<40;i++){
+        const sx=((i*97+30)%W), sy=((i*61+20)%(H*.55));
+        ctx.fillStyle=`rgba(255,255,255,${.3+.6*Math.abs(Math.sin(t*.8+i*.7))})`;
+        ctx.beginPath(); ctx.arc(sx,sy,i%3===0?1.5:.7,0,Math.PI*2); ctx.fill();
+      }
+      // montañas
+      [[0,H*.5],[80,H*.4],[170,H*.45],[260,H*.38],[360,H*.5]].forEach((p,i,a)=>{
+        if(i<a.length-1){
+          ctx.fillStyle='#101828';
+          ctx.beginPath(); ctx.moveTo(p[0],H); ctx.lineTo(p[0],p[1]); ctx.lineTo(a[i+1][0],a[i+1][1]); ctx.lineTo(a[i+1][0],H); ctx.fill();
+        }
+      });
+      // niebla
+      const fog=ctx.createLinearGradient(0,H*.6,0,H);
+      fog.addColorStop(0,'transparent'); fog.addColorStop(1,'rgba(60,70,100,.5)');
+      ctx.fillStyle=fog; ctx.fillRect(0,H*.6,W,H*.4);
+      t+=.016; requestAnimationFrame(draw);
+    } draw();
+  },
+  fuego(canvas){
+    const ctx=canvas.getContext('2d'),W=canvas.width=380,H=canvas.height=230;
+    let t=0, sparks=[];
+    for(let i=0;i<20;i++) sparks.push({x:W*.3+Math.random()*W*.4,y:H*.8,vx:(Math.random()-.5)*2,vy:-(1+Math.random()*3),life:Math.random()});
+    function draw(){
+      ctx.fillStyle='#1a0808'; ctx.fillRect(0,0,W,H);
+      // fondo rojo
+      const bg=ctx.createRadialGradient(W*.5,H,10,W*.5,H,H);
+      bg.addColorStop(0,'rgba(180,30,10,.8)'); bg.addColorStop(1,'rgba(80,10,5,.2)');
+      ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+      // llamas
+      for(let i=0;i<8;i++){
+        const fx=W*.2+i*W*.08, fs=Math.sin(t*2+i)*.3;
+        const fg=ctx.createLinearGradient(fx,H*.5,fx,H);
+        fg.addColorStop(0,'transparent'); fg.addColorStop(.3,'rgba(255,100,20,.4)'); fg.addColorStop(.7,'rgba(255,60,10,.7)'); fg.addColorStop(1,'rgba(200,30,5,.9)');
+        ctx.fillStyle=fg;
+        ctx.beginPath(); ctx.ellipse(fx,H*.7,18+fs*10,60+fs*20,0,0,Math.PI*2); ctx.fill();
+      }
+      // brasas
+      sparks.forEach(s=>{
+        s.x+=s.vx; s.y+=s.vy; s.life-=.015;
+        if(s.life<=0){s.x=W*.25+Math.random()*W*.5;s.y=H*.8;s.vx=(Math.random()-.5)*2;s.vy=-(1+Math.random()*3);s.life=.8+Math.random()*.4;}
+        ctx.fillStyle=`rgba(255,${120+Math.floor(s.life*100)},20,${s.life*.8})`;
+        ctx.beginPath(); ctx.arc(s.x,s.y,2,0,Math.PI*2); ctx.fill();
+      });
+      t+=.016; requestAnimationFrame(draw);
+    } draw();
+  },
+  taberna(canvas){
+    const ctx=canvas.getContext('2d'),W=canvas.width=380,H=canvas.height=230;
+    let t=0;
+    function draw(){
+      ctx.fillStyle='#2a1808'; ctx.fillRect(0,0,W,H);
+      // madera del techo
+      for(let i=0;i<6;i++){ ctx.fillStyle=`hsl(${25+i*2},60%,${18+i}%)`; ctx.fillRect(0,i*4,W,4); }
+      // chimenea glow
+      const cg=ctx.createRadialGradient(W*.15,H*.5,5,W*.15,H*.5,80);
+      cg.addColorStop(0,'rgba(255,160,40,.5)'); cg.addColorStop(1,'transparent');
+      ctx.fillStyle=cg; ctx.fillRect(0,0,W,H);
+      // barra de madera
+      ctx.fillStyle='#5a3010'; ctx.fillRect(0,H*.65,W*.5,H*.35);
+      ctx.fillStyle='#4a2808'; ctx.fillRect(0,H*.65,W*.5,6);
+      // botellas
+      [[W*.05,H*.55],[W*.12,H*.52],[W*.19,H*.54]].forEach(([bx,by])=>{
+        ctx.fillStyle='#2a5030'; ctx.fillRect(bx-5,by,10,30);
+        ctx.fillStyle='#3a7040'; ctx.fillRect(bx-3,by,6,25);
+        ctx.fillStyle='#8a6030'; ctx.fillRect(bx-3,by-6,6,8);
+      });
+      // luz de velas parpadeante
+      [[W*.35,H*.4],[W*.6,H*.35],[W*.8,H*.45]].forEach(([cx,cy],i)=>{
+        const r=20+Math.sin(t*3+i*2)*5;
+        const cg2=ctx.createRadialGradient(cx,cy,2,cx,cy,r);
+        cg2.addColorStop(0,'rgba(255,220,100,.7)'); cg2.addColorStop(1,'transparent');
+        ctx.fillStyle=cg2; ctx.fillRect(cx-r,cy-r,r*2,r*2);
+        ctx.fillStyle='#ffe090'; ctx.fillRect(cx-2,cy-10,4,12);
+        ctx.fillStyle='rgba(255,200,80,.9)'; ctx.beginPath(); ctx.arc(cx,cy-11,4,0,Math.PI*2); ctx.fill();
+      });
+      t+=.016; requestAnimationFrame(draw);
+    } draw();
+  },
+  templo(canvas){
+    const ctx=canvas.getContext('2d'),W=canvas.width=380,H=canvas.height=230;
+    let t=0;
+    function draw(){
+      const bg=ctx.createLinearGradient(0,0,0,H);
+      bg.addColorStop(0,'#c8b870'); bg.addColorStop(1,'#8a7030');
+      ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+      // columnas
+      [W*.1,W*.3,W*.7,W*.9].forEach(cx=>{
+        ctx.fillStyle='#d4c880'; ctx.fillRect(cx-10,H*.1,20,H*.8);
+        ctx.fillStyle='#b8b060'; ctx.fillRect(cx-12,H*.1,24,10);
+        ctx.fillStyle='#b8b060'; ctx.fillRect(cx-12,H*.85,24,10);
+      });
+      // aureola central
+      const ag=ctx.createRadialGradient(W*.5,H*.4,10,W*.5,H*.4,100);
+      ag.addColorStop(0,`rgba(255,240,100,${.3+Math.sin(t*.8)*.15})`);
+      ag.addColorStop(1,'transparent');
+      ctx.fillStyle=ag; ctx.fillRect(0,0,W,H);
+      // cruz/símbolo
+      ctx.fillStyle=`rgba(255,230,80,${.6+Math.sin(t*.8)*.2})`;
+      ctx.fillRect(W*.5-4,H*.2,8,H*.5);
+      ctx.fillRect(W*.35,H*.35,W*.3,8);
+      // velas
+      [W*.2,W*.4,W*.6,W*.8].forEach((cx,i)=>{
+        ctx.fillStyle='#f0e090'; ctx.fillRect(cx-3,H*.7-20,6,20);
+        const cr=ctx.createRadialGradient(cx,H*.7-22,2,cx,H*.7-22,15+Math.sin(t*2+i)*4);
+        cr.addColorStop(0,'rgba(255,220,80,.8)'); cr.addColorStop(1,'transparent');
+        ctx.fillStyle=cr; ctx.beginPath(); ctx.arc(cx,H*.7-22,15+Math.sin(t*2+i)*4,0,Math.PI*2); ctx.fill();
+      });
+      t+=.016; requestAnimationFrame(draw);
+    } draw();
+  }
+};
+// alias
+BG_SCENES.mercado=BG_SCENES.ciudad;
+BG_SCENES.gremio=BG_SCENES.ciudad;
+BG_SCENES.escudo=BG_SCENES.templo;
+BG_SCENES.corazon=BG_SCENES.fuego;
+BG_SCENES.huevo=BG_SCENES.bosque;
+BG_SCENES.mapa=BG_SCENES.luna;
+BG_SCENES.corona=BG_SCENES.luna;
+BG_SCENES.dragon=BG_SCENES.fuego;
+BG_SCENES.dado=BG_SCENES.taberna;
+
+/* Efecto de arma: SVG trail por tipo de arma */
+function getWeaponFX(weaponId){
+  const fxMap = {
+    puños:`<svg viewBox="0 0 60 40" width="60" height="40"><path d="M5 20 Q30 5 55 20" stroke="#f0a040" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/><path d="M10 25 Q30 12 50 25" stroke="#fff0a0" stroke-width="2" fill="none" stroke-linecap="round" opacity=".6"/></svg>`,
+    daga:`<svg viewBox="0 0 70 50" width="70" height="50"><path d="M5 25 L65 10" stroke="#c0c8d8" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M5 28 L60 14" stroke="#8090a0" stroke-width="2" fill="none" opacity=".5"/><polygon points="55,5 70,20 60,22" fill="#c0c8d8"/></svg>`,
+    espada_hierro:`<svg viewBox="0 0 80 50" width="80" height="50"><path d="M5 35 Q40 10 75 20" stroke="#b0b8c8" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M8 38 Q40 15 72 25" stroke="#e0e8ff" stroke-width="2" fill="none" opacity=".6"/><polygon points="68,12 82,25 70,28" fill="#b0b8c8"/></svg>`,
+    hacha:`<svg viewBox="0 0 80 60" width="80" height="60"><path d="M5 40 Q35 10 70 20" stroke="#c08040" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="72" cy="22" rx="12" ry="18" fill="#c08040" transform="rotate(-30,72,22)"/><path d="M6 44 Q36 15 68 26" stroke="#ffe090" stroke-width="2" fill="none" opacity=".5"/></svg>`,
+    espada_acero:`<svg viewBox="0 0 90 50" width="90" height="50"><path d="M4 38 Q45 8 86 22" stroke="#c8d8f0" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M6 41 Q45 12 84 26" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/><polygon points="78,14 94,26 80,30" fill="#c8d8f0"/><circle cx="10" cy="38" r="4" fill="#8090c0" opacity=".4"/></svg>`,
+    mandoble:`<svg viewBox="0 0 100 60" width="100" height="60"><path d="M4 45 Q50 8 96 25" stroke="#d8e8ff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M6 48 Q50 12 93 29" stroke="#fff" stroke-width="3" fill="none" opacity=".8"/><polygon points="88,16 104,30 88,34" fill="#d8e8ff"/><path d="M4 45 Q50 8 96 25" stroke="rgba(200,220,255,.3)" stroke-width="14" fill="none" stroke-linecap="round"/></svg>`,
+    hoja_runica:`<svg viewBox="0 0 100 60" width="100" height="60"><path d="M4 45 Q50 8 96 25" stroke="#c0a0ff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M6 48 Q50 12 93 29" stroke="#e0c0ff" stroke-width="2.5" fill="none" opacity=".9"/><polygon points="88,16 104,30 88,34" fill="#c0a0ff"/><path d="M4 45 Q50 8 96 25" stroke="rgba(180,100,255,.4)" stroke-width="16" fill="none" stroke-linecap="round"/><circle cx="20" cy="40" r="5" fill="#8040ff" opacity=".6"/><circle cx="50" cy="20" r="4" fill="#c080ff" opacity=".5"/><circle cx="80" cy="28" r="3" fill="#e0a0ff" opacity=".6"/></svg>`
+  };
+  return fxMap[weaponId]||fxMap.espada_hierro;
+}
+
+/* Skill FX visual */
+function getSkillFX(cls){
+  if(cls==='mago') return `<div class="magic-bolt" style="width:28px;height:28px;background:radial-gradient(circle,#c0a0ff,#4020b0);box-shadow:0 0 20px #8060ff;top:40%;left:28%;position:absolute;z-index:7;animation:magicShot .5s ease forwards"></div>`;
+  if(cls==='clerigo') return `<div class="holy-burst" style="width:60px;height:60px;top:30%;left:calc(50% - 30px);"></div>`;
+  if(cls==='picaro') return `<div class="shadow-dash" style="width:14px;height:14px;background:#20c060;border-radius:50%;box-shadow:0 0 14px #40e080;"></div>`;
+  return getWeaponFX(typeof S!=='undefined'&&S?S.weapon:'espada_hierro'); // guerrero
+}
+
+/* Función para lanzar FX en la arena */
+function launchCombatFX(type, isHero){
+  const arena = document.querySelector('.arena-stage');
+  if(!arena) return;
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:7;overflow:hidden';
+  if(type==='weapon'){
+    const trail = document.createElement('div');
+    trail.className='weapon-trail';
+    trail.style.cssText=`position:absolute;top:30%;${isHero?'left:20%':'right:20%'};z-index:7;${isHero?'':'transform:scaleX(-1)'}`;
+    trail.innerHTML=getWeaponFX(typeof S!=='undefined'&&S?S.weapon:'espada_hierro');
+    wrapper.appendChild(trail);
+  } else if(type==='magic'){
+    wrapper.innerHTML=getSkillFX('mago');
+  } else if(type==='holy'){
+    wrapper.innerHTML=`<div style="position:absolute;width:70px;height:70px;top:28%;left:calc(50%-35px);border-radius:50%;border:4px solid #ffe040;box-shadow:0 0 30px #ffe090;animation:holyPulse .6s ease forwards;z-index:7"></div>`;
+  } else if(type==='shadow'){
+    wrapper.innerHTML=`<div style="position:absolute;width:12px;height:12px;background:#20e080;border-radius:50%;top:38%;left:28%;box-shadow:0 0 16px #40ff90;animation:shadowMove .35s ease forwards;z-index:7"></div>`;
+  } else if(type==='crit'){
+    arena.classList.add('crit-flash');
+    setTimeout(()=>arena.classList.remove('crit-flash'),600);
+    return;
+  }
+  arena.appendChild(wrapper);
+  setTimeout(()=>wrapper.remove(),700);
+}
+
+/* Mostrar estatus encima del sprite en combate */
+function showCombatStatus(text, isHero){
+  const arena=document.querySelector('.arena-stage'); if(!arena) return;
+  const el=document.createElement('div');
+  el.className='status-fx';
+  el.style.cssText=`position:absolute;top:8px;${isHero?'left:15%':'right:12%'};transform:none;animation:statusPop .9s ease forwards;z-index:8;font-family:Cinzel,serif;font-weight:900;font-size:12px;color:#ffe97a;text-shadow:0 1px 8px rgba(0,0,0,.7);pointer-events:none;white-space:nowrap`;
+  el.textContent=text;
+  arena.appendChild(el);
+  setTimeout(()=>el.remove(),900);
+}
+
+/* Enriquecer la escena con canvas de fondo y sprite del héroe */
+function enrichSceneArt(art){
+  const el=document.querySelector('.scene-art');
+  if(!el) return;
+  el.setAttribute('data-mood', art||'espada');
+  // Fondo animado en canvas
+  if(BG_SCENES[art]){
+    let cv=el.querySelector('.scene-bg-anim');
+    if(!cv){
+      cv=document.createElement('div');
+      cv.className='scene-bg-anim';
+      const canvas=document.createElement('canvas');
+      cv.appendChild(canvas);
+      el.insertBefore(cv,el.firstChild);
+      BG_SCENES[art](canvas);
+    }
+  }
+  // Sprite de héroe si hay estado S
+  if(typeof S!=='undefined' && S && S.cls && !document.querySelector('.hero-sprite')){
+    const sp=document.createElement('div');
+    sp.className='hero-sprite';
+    sp.style.cssText='position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:3;animation:heroFloat 3.8s ease-in-out infinite;';
+    sp.innerHTML=HERO_SPRITES[S.cls]||'';
+    el.appendChild(sp);
+  }
+}
+
+/* Enriquecer arena de combate con sprites mejorados */
+function enrichArena(){
+  const arena=document.querySelector('.arena-stage');
+  if(!arena) return;
+  // Poner fondo en arena según enemigo
+  const foeEl=arena.querySelector('.fighter.foe .f-art');
+  if(foeEl && typeof C!=='undefined' && C && C.e){
+    const eId=C.e.id;
+    const sprEl=ENEMY_SPRITES[eId]||ENEMY_SPRITES.bandido;
+    foeEl.innerHTML=sprEl;
+  }
+  const heroEl=arena.querySelector('.fighter.hero .f-art');
+  if(heroEl && typeof S!=='undefined' && S && S.cls){
+    heroEl.innerHTML=HERO_SPRITES[S.cls]||'';
+  }
+}
+
+/* Sobrescribir renderScene para inyectar mejoras */
+const _origRenderScene=renderScene;
+renderScene=function(o){
+  _origRenderScene(o);
+  setTimeout(()=>enrichSceneArt(o.art), 10);
+};
+
+/* Sobrescribir renderCombat para inyectar mejoras */
+const _origRenderCombat=renderCombat;
+renderCombat=function(){
+  _origRenderCombat();
+  setTimeout(enrichArena, 20);
+};
+
+/* Mejorar playerAttack con FX visual */
+const _origPlayerAttack=playerAttack;
+playerAttack=function(){
+  launchCombatFX('weapon',true);
+  if(typeof S!=='undefined'&&S&&C&&C.e){
+    const heroFighter=document.querySelector('.fighter.hero');
+    if(heroFighter){heroFighter.classList.add('lunge-h');setTimeout(()=>heroFighter.classList.remove('lunge-h'),340);}
+  }
+  _origPlayerAttack();
+};
+
+/* Mejorar useSkill con FX visual */
+const _origUseSkill=useSkill;
+useSkill=function(){
+  if(typeof S!=='undefined'&&S){
+    if(S.cls==='mago') launchCombatFX('magic',true);
+    else if(S.cls==='clerigo') launchCombatFX('holy',true);
+    else if(S.cls==='picaro') launchCombatFX('shadow',true);
+    else launchCombatFX('weapon',true);
+    const heroFighter=document.querySelector('.fighter.hero');
+    if(heroFighter){heroFighter.classList.add('casting');setTimeout(()=>heroFighter.classList.remove('casting'),600);}
+  }
+  _origUseSkill();
+};
+
+/* Mejorar enemyTurn con FX visual */
+const _origEnemyTurn=enemyTurn;
+enemyTurn=function(){
+  launchCombatFX('weapon',false);
+  if(typeof C!=='undefined'&&C&&C.e){
+    const foeFighter=document.querySelector('.fighter.foe');
+    if(foeFighter){foeFighter.classList.add('lunge-f');setTimeout(()=>foeFighter.classList.remove('lunge-f'),340);}
+  }
+  _origEnemyTurn();
+};
+
+/* Mejorar críticos con flash */
+const _origPlayerHit=playerHit;
+playerHit=function(dmg,txt){
+  if(txt&&txt.includes('CRÍTICO')) launchCombatFX('crit',true);
+  _origPlayerHit(dmg,txt);
+};
+
+/* Enriquecer pantalla de inicio con animación de partículas */
+function enrichHero(){
+  const hero=document.querySelector('.hero');
+  if(!hero||hero.dataset.enriched) return;
+  hero.dataset.enriched='1';
+  const particles=document.createElement('div');
+  particles.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0';
+  for(let i=0;i<16;i++){
+    const p=document.createElement('span');
+    const size=4+Math.random()*8;
+    p.style.cssText=`position:absolute;border-radius:50%;width:${size}px;height:${size}px;left:${Math.random()*100}%;bottom:-20px;background:hsl(${30+Math.random()*40},80%,${55+Math.random()*20}%);opacity:.7;animation:fxDrift ${3+Math.random()*4}s ${Math.random()*4}s linear infinite`;
+    particles.appendChild(p);
+  }
+  hero.style.position='relative';
+  hero.insertBefore(particles,hero.firstChild);
+}
+
+// Observer para enriquecer hero screen
+const bodyObs=new MutationObserver(()=>{ enrichHero(); });
+bodyObs.observe(document.getElementById('sceneHost'),{childList:true,subtree:false});
+
+// Enriquecer inmediatamente si ya hay escena
+setTimeout(()=>{
+  enrichHero();
+  const art=document.querySelector('.scene-art[data-mood]');
+  if(art) enrichSceneArt(art.getAttribute('data-mood'));
+  enrichArena();
+},100);
+
+console.log('%c✨ Vida de Aventurero — Mejoras Visuales v6 cargadas','color:#a5761f;font-weight:bold;font-size:14px');
+})();
+</script>
+<style>
+/* ===== MEJORAS VISUALES v7: Ilustraciones cel-shaded, combate fluido y sincronizado ===== */
+
+/* Medallón limpio para el icono de cada escena */
+.scene-art{height:210px;position:relative;overflow:hidden}
+.scene-art>svg{
+  width:72px!important;height:72px!important;padding:15px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, color-mix(in srgb,var(--surface) 92%,transparent), color-mix(in srgb,var(--surface2) 86%,rgba(0,0,0,.35)));
+  border:2px solid color-mix(in srgb,var(--gold) 85%,#fff);
+  box-shadow:0 8px 24px rgba(0,0,0,.38), inset 0 0 14px color-mix(in srgb,var(--gold) 25%,transparent);
+  color:var(--accent)!important;
+  animation:crestFloat 4.2s ease-in-out infinite!important;
+  z-index:3!important;
+}
+@keyframes crestFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.03)}}
+.scene-art::after{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at 50% 108%,rgba(0,0,0,.36) 0%,transparent 72%);pointer-events:none}
+
+/* Partículas ambientales ligeras (solo CSS, 0 lag) */
+.ambient-motes{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.ambient-motes i{position:absolute;border-radius:50%;opacity:0;animation:moteFloat linear infinite}
+@keyframes moteFloat{
+  0%{opacity:0;transform:translateY(14px) translateX(0) scale(.6)}
+  20%{opacity:.85}
+  80%{opacity:.65}
+  100%{opacity:0;transform:translateY(-150px) translateX(18px) scale(1.15)}
+}
+
+/* Botones de decisión suaves */
+.choice{transition:border-color .18s ease, transform .14s ease, box-shadow .2s ease!important}
+.choice:hover:not(:disabled){border-color:var(--gold);box-shadow:0 4px 14px rgba(0,0,0,.15);transform:translateY(-1px)}
+.choice:active:not(:disabled){transform:translateY(1px) scale(.985)}
+
+/* En combate NO re-animar la tarjeta completa cada ronda (adiós parpadeo) */
+body.in-combat .scene,
+body.in-combat .landscape,
+body.in-combat .choices .choice{animation:none!important}
+body.in-combat .hud-in{padding:6px 12px 5px}
+body.in-combat .sysbar,body.in-combat .sys-strip,body.in-combat .xpbar{display:none}
+body.in-combat .bars{margin-top:5px}
+body.in-combat .wrap{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+body.in-combat .scene{margin-top:8px}
+body.in-combat .scene-art{height:76px}
+body.in-combat .scene-art>svg{display:none!important}
+body.in-combat .scene-body{padding:10px 12px 12px}
+body.in-combat .scene h2{font-size:19px;margin-bottom:6px}
+body.in-combat .clog{max-height:84px;font-size:13.5px;padding:7px 10px;margin-top:7px}
+body.in-combat .combat-grid{gap:7px;margin-top:8px}
+body.in-combat .combat-grid .choice{padding:9px 11px}
+body.in-combat .combat-grid .choice b{font-size:15px}
+body.in-combat .combat-grid .choice small{font-size:12.5px}
+body.in-combat .dice-last{margin-bottom:7px;padding:5px 10px;font-size:13px}
+body.in-combat .bar{height:17px}
+
+/* Arena de combate estable y con capas separadas para animar sin conflictos */
+.arena-stage{
+  position:relative;display:flex;align-items:flex-end;justify-content:space-between;
+  gap:8px;min-height:146px;padding:10px 12px 8px;margin-bottom:8px;
+  border-radius:12px;border:1.5px solid var(--line);overflow:hidden;
+  transition:box-shadow .25s ease;
+}
+.arena-stage.crit-flash{animation:arenaCrit .48s ease}
+@keyframes arenaCrit{0%,100%{box-shadow:none}40%{box-shadow:inset 0 0 42px rgba(255,215,90,.65),0 0 22px rgba(255,190,60,.5)}}
+.arena-stage.arena-shake{animation:arenaShake .34s cubic-bezier(.36,.07,.19,.97)}
+@keyframes arenaShake{0%,100%{transform:translate(0,0)}20%{transform:translate(-5px,2px)}45%{transform:translate(5px,-2px)}70%{transform:translate(-3px,1px)}}
+
+/* Cada luchador tiene 3 capas: .fighter (desplazamiento), .f-art (respiración), .f-sprite (golpe/esquiva) */
+.fighter{position:relative;z-index:2;width:41%;text-align:center;transition:transform .24s cubic-bezier(.22,.85,.35,1)}
+.fighter.hero{transform-origin:bottom left}
+.fighter.foe{transform-origin:bottom right}
+.fighter .f-art{height:82px;display:flex;align-items:flex-end;justify-content:center;animation:heroBreathe 3.1s ease-in-out infinite}
+.fighter.foe .f-art{animation-delay:-1.5s}
+@keyframes heroBreathe{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-3px) scaleY(1.025)}}
+
+.fighter .f-sprite{display:flex;align-items:flex-end;justify-content:center;width:100%;height:100%;transition:filter .15s ease}
+.fighter .f-sprite svg{width:clamp(74px,19vw,94px)!important;height:clamp(74px,19vw,94px)!important;overflow:visible;filter:drop-shadow(0 5px 8px rgba(0,0,0,.42))}
+.fighter.foe .f-sprite svg{transform:scaleX(-1)}
+
+/* Parpadeo natural de ojos en los personajes */
+.eye-blink{transform-box:fill-box;transform-origin:center;animation:eyeBlink 4.6s infinite}
+@keyframes eyeBlink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+
+/* Animaciones de combate con anticipación e impacto */
+.fighter.windup-h{transform:translateX(-10px) rotate(-4deg)}
+.fighter.windup-f{transform:translateX(10px) rotate(4deg)}
+.fighter.lunge-h{transform:translateX(clamp(44px,17vw,98px)) scale(1.07) rotate(3deg);z-index:4}
+.fighter.lunge-f{transform:translateX(clamp(-98px,-17vw,-44px)) scale(1.07) rotate(-3deg);z-index:4}
+
+.fighter.got-hit .f-sprite{animation:spriteHit .44s cubic-bezier(.2,.8,.3,1)}
+@keyframes spriteHit{
+  0%{transform:translateX(0);filter:brightness(1)}
+  18%{transform:translateX(-10px) scale(.94,1.06) rotate(-5deg);filter:brightness(2.6) drop-shadow(0 0 12px #ff6a4a)}
+  48%{transform:translateX(7px) scale(1.03,.97) rotate(3deg);filter:brightness(1.5)}
+  75%{transform:translateX(-3px)}
+  100%{transform:translateX(0);filter:none}
+}
+.fighter.foe.got-hit .f-sprite{animation:spriteHitFoe .44s cubic-bezier(.2,.8,.3,1)}
+@keyframes spriteHitFoe{
+  0%{transform:translateX(0)}
+  18%{transform:translateX(10px) scale(.94,1.06) rotate(5deg);filter:brightness(2.6) drop-shadow(0 0 12px #ffd86a)}
+  48%{transform:translateX(-7px) scale(1.03,.97) rotate(-3deg);filter:brightness(1.4)}
+  75%{transform:translateX(3px)}
+  100%{transform:translateX(0);filter:none}
+}
+
+.fighter.dodging .f-sprite{animation:spriteDodge .42s ease}
+@keyframes spriteDodge{0%,100%{transform:none}35%{transform:translateY(-15px) translateX(-10px) rotate(-8deg);opacity:.8}}
+.fighter.foe.dodging .f-sprite{animation:spriteDodgeFoe .42s ease}
+@keyframes spriteDodgeFoe{0%,100%{transform:none}35%{transform:translateY(-15px) translateX(10px) rotate(8deg);opacity:.8}}
+
+.fighter.casting .f-sprite{animation:spriteCast .55s ease}
+@keyframes spriteCast{0%,100%{filter:none;transform:scale(1)}45%{filter:drop-shadow(0 0 18px #ffe27a) brightness(1.35);transform:translateY(-6px) scale(1.08)}}
+.fighter.healing .f-sprite{animation:spriteHeal .7s ease}
+@keyframes spriteHeal{0%,100%{filter:none}45%{filter:drop-shadow(0 0 18px #7fe67a) brightness(1.3);transform:translateY(-5px) scale(1.05)}}
+.fighter.dead .f-sprite{animation:spriteDead .68s ease forwards}
+@keyframes spriteDead{to{transform:rotate(-78deg) translateY(18px) scale(.9);opacity:.32;filter:grayscale(1)}}
+.fighter.foe.dead .f-sprite{animation:spriteDeadFoe .68s ease forwards}
+@keyframes spriteDeadFoe{to{transform:rotate(78deg) translateY(18px) scale(.9);opacity:.32;filter:grayscale(1)}}
+
+/* Barras de vida en la arena con estela de daño retardada */
+.fighter .f-name{font-family:Cinzel,serif;font-weight:900;font-size:12px;margin-top:3px;color:var(--ink);background:color-mix(in srgb,var(--surface) 78%,transparent);border-radius:6px;padding:1px 6px;display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fighter .f-bar{position:relative;height:9px;border-radius:99px;background:rgba(15,10,5,.48);border:1px solid rgba(255,255,255,.22);overflow:hidden;margin-top:3px}
+.fighter .f-bar i.trail{position:absolute;inset:0 auto 0 0;background:#ffd97d;transition:width .95s cubic-bezier(.22,.9,.32,1) .18s;z-index:1}
+.fighter .f-bar i.fill{position:relative;display:block;height:100%;z-index:2;transition:width .32s cubic-bezier(.4,0,.2,1)!important}
+.fighter.hero .f-bar i.fill{background:linear-gradient(90deg,#2e6b27,#6ec454)}
+.fighter.foe .f-bar i.fill{background:linear-gradient(90deg,#7d2413,#d95338)}
+
+.vs-badge{width:38px;height:38px;font-size:14px;background:radial-gradient(circle at 30% 30%,var(--surface),var(--surface2));z-index:3}
+
+/* Números flotantes con rebote */
+.float-num{position:absolute;z-index:9;font-family:Cinzel,serif;font-weight:900;font-size:23px;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.78),0 0 2px #000;animation:floatBounce 1.05s cubic-bezier(.16,.84,.44,1) forwards}
+.float-num.crit{font-size:28px;color:#ffe66d}
+@keyframes floatBounce{
+  0%{opacity:0;transform:translateY(10px) scale(.5)}
+  22%{opacity:1;transform:translateY(-14px) scale(1.22)}
+  45%{transform:translateY(-22px) scale(1)}
+  100%{opacity:0;transform:translateY(-54px) scale(.92)}
+}
+
+/* FX de combate sincronizados */
+.fx-layer{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden}
+.fx-slash{position:absolute;width:110px;height:90px;top:24%;animation:slashArc .36s cubic-bezier(.2,.85,.3,1) forwards}
+.fx-slash.to-foe{right:14%}
+.fx-slash.to-hero{left:14%;transform:scaleX(-1)}
+@keyframes slashArc{
+  0%{opacity:0;transform:scale(.5) rotate(-28deg)}
+  35%{opacity:1;transform:scale(1.12) rotate(6deg)}
+  100%{opacity:0;transform:scale(1.25) rotate(22deg)}
+}
+.fx-slash.to-hero{animation-name:slashArcFlip}
+@keyframes slashArcFlip{
+  0%{opacity:0;transform:scaleX(-1) scale(.5) rotate(-28deg)}
+  35%{opacity:1;transform:scaleX(-1) scale(1.12) rotate(6deg)}
+  100%{opacity:0;transform:scaleX(-1) scale(1.25) rotate(22deg)}
+}
+.fx-shockwave{position:absolute;width:24px;height:24px;border-radius:50%;border:3px solid #ffe484;box-shadow:0 0 18px #ffaa3c;animation:shockOut .48s ease-out forwards}
+@keyframes shockOut{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.6)}}
+.fx-arrow{position:absolute;top:44%;left:24%;width:52px;height:14px;animation:arrowFly .28s linear forwards}
+@keyframes arrowFly{0%{opacity:1;transform:translateX(0)}100%{opacity:0;transform:translateX(clamp(120px,42vw,240px))}}
+.fx-bolt{position:absolute;top:40%;left:24%;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle,#fff9d2,#ff8a2b 60%,#b82a14);box-shadow:0 0 22px 7px rgba(255,140,40,.75);animation:boltFly .36s cubic-bezier(.3,.1,.7,.9) forwards}
+@keyframes boltFly{0%{opacity:1;transform:translateX(0) scale(.8)}100%{opacity:1;transform:translateX(clamp(125px,44vw,245px)) scale(1.35)}}
+.fx-holy{position:absolute;inset:0;background:radial-gradient(circle at 75% 50%,rgba(255,235,130,.55),transparent 50%),radial-gradient(circle at 25% 50%,rgba(140,255,160,.45),transparent 48%);animation:holyFade .6s ease forwards}
+@keyframes holyFade{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+
+/* Dado d20 mejorado */
+.dice-overlay{backdrop-filter:blur(3px);transition:opacity .22s ease}
+.dice-cube2{width:114px;height:114px;filter:drop-shadow(0 12px 24px rgba(0,0,0,.55))}
+.dice-cube2.rolling{animation:diceTumble .58s cubic-bezier(.18,.82,.28,1)!important}
+@keyframes diceTumble{
+  0%{transform:translateY(-30px) rotate(-45deg) scale(.55)}
+  45%{transform:translateY(6px) rotate(320deg) scale(1.16)}
+  80%{transform:translateY(-3px) rotate(690deg) scale(.96)}
+  100%{transform:translateY(0) rotate(720deg) scale(1.06)}
+}
+.dice-cube2.snap{animation:diceSnap .26s cubic-bezier(.2,1.3,.4,1)}
+@keyframes diceSnap{0%{transform:scale(.85)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+.dice-cube2.crit-big svg polygon:first-child{fill:#b57a10!important;stroke:#fff6b8!important}
+.dice-cube2.fumble svg polygon:first-child{fill:#3f3a38!important;stroke:#d47a6a!important}
+
+body.no-anim .scene-art>svg,
+body.no-anim .fighter .f-art,
+body.no-anim .ambient-motes i,
+body.no-anim .eye-blink{animation:none!important}
+</style>
+
+<script>
+"use strict";
+/* ============================================================
+   PARCHE VISUAL v7 · Ilustraciones vectoriales con sombreado,
+   combate fluido sin parpadeos y dado sincronizado
+   ============================================================ */
+(function(){
+const PAL_SKIN={claro:["#f6d3b0","#d9a273"],oliva:["#dfaa74","#b57c48"],moreno:["#b47548","#86502b"],oscuro:["#7a4c2d","#523019"]};
+const PAL_HAIR={negro:["#2a201b","#16100d"],castano:["#6b4428","#452a16"],rubio:["#e5b84b","#b38422"],rojo:["#b84922","#802c10"],gris:["#c9c4b9","#8e887c"],azabache:["#1a202c","#0b0e14"]};
+const PAL_EYE={cafe:"#4d2d16",verde:"#2f8a57",azul:"#3169b0",gris:"#6d7c85",ambar:"#c7841e"};
+const PAL_OUTFIT={
+  viajero:["#8a5c36","#5c3b1e","#a5761f"],
+  bosque:["#427532","#274a1e","#8ab352"],
+  vino:["#8a263a","#571422","#d9a83f"],
+  sombra:["#323645","#1b1d28","#8c2f1b"],
+  luz:["#efe6cd","#b8a268","#e5b84b"]
+};
+const PAL_RAR={comun:null,poco_comun:"#5bb347",raro:"#4f96e8",epico:"#b56bf2",legendario:"#ffb838"};
+const wait=ms=>new Promise(r=>setTimeout(r,(typeof SET!=="undefined"&&!SET.anim)?Math.min(ms,40):ms));
+
+/* ---------- 1. ILUSTRACIÓN DETALLADA DEL HÉROE (respeta apariencia, clase y arma) ---------- */
+function drawWeaponSVG(cat,rarColor){
+  const glow=rarColor?`filter:drop-shadow(0 0 4px ${rarColor})`:"";
+  const metal="#dce3ec", metalD="#94a0b0", gold="#dfb046", wood="#734926";
+  if(cat==="hacha") return `<g style="${glow}">
+    <rect x="83" y="34" width="5" height="58" rx="2" fill="${wood}" stroke="#1e140c" stroke-width="1.6"/>
+    <path d="M86 30 C101 24 106 42 98 54 L86 48 Z" fill="${metal}" stroke="#1e140c" stroke-width="1.8"/>
+    <path d="M96 31 C102 36 102 45 97 51" fill="none" stroke="#fff" stroke-width="1.8" opacity=".75"/>
+  </g>`;
+  if(cat==="arco") return `<g style="${glow}">
+    <path d="M84 22 Q103 55 84 88" fill="none" stroke="${wood}" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M84 22 Q103 55 84 88" fill="none" stroke="#1e140c" stroke-width="1.2" opacity=".6"/>
+    <line x1="84" y1="22" x2="84" y2="88" stroke="#efe6cd" stroke-width="1.4"/>
+    <line x1="76" y1="54" x2="102" y2="54" stroke="${wood}" stroke-width="2.4"/>
+    <polygon points="101,50 109,54 101,58" fill="${metal}" stroke="#1e140c" stroke-width="1.2"/>
+  </g>`;
+  if(cat==="daga") return `<g style="${glow}">
+    <path d="M84 58 L98 34 L90 60 Z" fill="${metal}" stroke="#1e140c" stroke-width="1.6"/>
+    <rect x="80" y="58" width="12" height="3.5" rx="1.5" fill="${gold}" stroke="#1e140c" stroke-width="1.2"/>
+    <rect x="84" y="61" width="4" height="10" rx="1.5" fill="${wood}" stroke="#1e140c" stroke-width="1.2"/>
+  </g>`;
+  if(cat==="baston") return `<g style="${glow}">
+    <rect x="85" y="24" width="5" height="72" rx="2.5" fill="${wood}" stroke="#1e140c" stroke-width="1.6"/>
+    <circle cx="87.5" cy="21" r="8.5" fill="${rarColor||"#79a8ff"}" stroke="#1e140c" stroke-width="1.6"/>
+    <circle cx="85" cy="18.5" r="3" fill="#fff" opacity=".8"/>
+  </g>`;
+  if(cat==="maza") return `<g style="${glow}">
+    <rect x="84" y="42" width="5" height="46" rx="2" fill="${wood}" stroke="#1e140c" stroke-width="1.6"/>
+    <circle cx="86.5" cy="36" r="10.5" fill="${metalD}" stroke="#1e140c" stroke-width="1.8"/>
+    <circle cx="84" cy="33" r="3.5" fill="${metal}"/>
+    <polygon points="86.5,22 89,27 84,27" fill="${metal}" stroke="#1e140c" stroke-width="1"/>
+    <polygon points="99,36 94,39 94,33" fill="${metal}" stroke="#1e140c" stroke-width="1"/>
+  </g>`;
+  if(cat==="lanza") return `<g style="${glow}">
+    <rect x="85" y="24" width="4.5" height="74" rx="2" fill="${wood}" stroke="#1e140c" stroke-width="1.5"/>
+    <polygon points="87.2,6 93,26 81.5,26" fill="${metal}" stroke="#1e140c" stroke-width="1.6"/>
+    <line x1="87.2" y1="8" x2="87.2" y2="24" stroke="#fff" stroke-width="1.4" opacity=".7"/>
+  </g>`;
+  /* espada por defecto */
+  return `<g style="${glow}">
+    <polygon points="86,18 91,26 91,62 81,62 81,26" fill="${metal}" stroke="#1e140c" stroke-width="1.6" stroke-linejoin="round"/>
+    <line x1="86" y1="21" x2="86" y2="60" stroke="#fff" stroke-width="1.6" opacity=".75"/>
+    <rect x="77" y="61" width="18" height="4.5" rx="2" fill="${gold}" stroke="#1e140c" stroke-width="1.4"/>
+    <rect x="84" y="65.5" width="4.5" height="11" rx="2" fill="${wood}" stroke="#1e140c" stroke-width="1.4"/>
+  </g>`;
+}
+
+function drawHeroSVG(s){
+  s=s||{cls:"guerrero",gender:"hombre",look:{}};
+  const L=s.look||{};
+  const [sk,skD]=PAL_SKIN[L.skin]||PAL_SKIN.claro;
+  const [hc,hcD]=PAL_HAIR[L.hairColor]||PAL_HAIR.castano;
+  const ec=PAL_EYE[L.eyes]||PAL_EYE.cafe;
+  const [c1,c2,trim]=PAL_OUTFIT[L.outfit]||PAL_OUTFIT.viajero;
+  const fem=s.gender==="mujer";
+  const w=(typeof weaponObj==="function"&&weaponObj())?weaponObj():{cat:"espada",rarity:"comun"};
+  const cat=w.cat||"espada", rarC=PAL_RAR[w.rarity||"comun"];
+
+  /* Pelo trasero */
+  let backHair="";
+  if(L.hair==="largo"||(fem&&L.hair==="corto")) backHair=`<path d="M32 34 C28 52 29 72 36 74 L74 74 C81 72 82 52 78 34 Z" fill="${hcD}" stroke="#1e140c" stroke-width="2"/>`;
+  else if(L.hair==="coleta") backHair=`<path d="M72 30 Q88 38 82 64 Q74 58 72 42 Z" fill="${hcD}" stroke="#1e140c" stroke-width="1.8"/>`;
+
+  /* Pelo delantero */
+  let frontHair=`<path d="M34 36 C33 17 44 12 55 12 C66 12 77 17 76 36 C68 25 60 22 55 24 C49 22 42 25 34 36 Z" fill="${hc}" stroke="#1e140c" stroke-width="2" stroke-linejoin="round"/>`;
+  if(L.hair==="rizado") frontHair=`<g fill="${hc}" stroke="#1e140c" stroke-width="1.8"><circle cx="38" cy="26" r="8"/><circle cx="48" cy="18" r="9"/><circle cx="62" cy="18" r="9"/><circle cx="72" cy="26" r="8"/><circle cx="34" cy="34" r="6"/><circle cx="76" cy="34" r="6"/></g>`;
+  else if(L.hair==="mono") frontHair=`<circle cx="55" cy="11" r="8" fill="${hc}" stroke="#1e140c" stroke-width="2"/>`+frontHair;
+  else if(L.hair==="rapado") frontHair=`<path d="M36 31 C38 19 46 15 55 15 C64 15 72 19 74 31 C65 24 45 24 36 31 Z" fill="${hc}" opacity=".65"/>`;
+
+  /* Detalles de clase (capa/escudo/capucha/aureola) */
+  let classBack="", classFront="";
+  if(s.cls==="guerrero"){
+    classBack=`<path d="M32 54 L22 98 L88 98 L78 54 Z" fill="#6b1f14" stroke="#1e140c" stroke-width="2"/>`;
+    classFront=`<ellipse cx="32" cy="59" rx="9" ry="7" fill="#9aa7b8" stroke="#1e140c" stroke-width="1.8"/><ellipse cx="78" cy="59" rx="9" ry="7" fill="#9aa7b8" stroke="#1e140c" stroke-width="1.8"/>
+      <path d="M16 58 L31 55 L31 75 Q23 83 16 75 Z" fill="#8c2f1b" stroke="#1e140c" stroke-width="1.8"/><path d="M23.5 60 V73 M19 66 H28" stroke="${trim}" stroke-width="2"/>`;
+  } else if(s.cls==="picaro"){
+    classBack=`<path d="M30 52 L20 100 L84 100 L78 52 Z" fill="#1d2029" stroke="#1e140c" stroke-width="2"/>`;
+    classFront=`<path d="M36 52 Q55 62 74 52 L71 60 Q55 67 39 60 Z" fill="#2c313f" stroke="#1e140c" stroke-width="1.6"/>`;
+  } else if(s.cls==="mago"){
+    classBack=`<path d="M29 54 L22 103 L88 103 L81 54 Z" fill="#28356b" stroke="#1e140c" stroke-width="2"/>`;
+    classFront=`<path d="M38 54 L55 72 L72 54" fill="none" stroke="${trim}" stroke-width="3"/><circle cx="55" cy="72" r="3.5" fill="#7fc4ff" stroke="#1e140c" stroke-width="1.4"/>`;
+  } else if(s.cls==="clerigo"){
+    classBack=`<ellipse cx="55" cy="14" rx="18" ry="5" fill="none" stroke="#ffe57f" stroke-width="2.6" opacity=".85"/>`;
+    classFront=`<path d="M47 54 V90 M63 54 V90" stroke="${trim}" stroke-width="4.5"/><path d="M55 61 V73 M50 66 H60" stroke="#ffe57f" stroke-width="2.4"/>`;
+  }
+
+  /* Accesorios */
+  let acc="";
+  if(L.accessory==="diadema") acc=`<path d="M36 25 Q55 17 74 25 L72 29 Q55 22 38 29 Z" fill="#e5b84b" stroke="#1e140c" stroke-width="1.4"/><circle cx="55" cy="22" r="3" fill="#c8452f" stroke="#1e140c" stroke-width="1"/>`;
+  if(L.accessory==="flores") acc=`<g stroke="#1e140c" stroke-width="1"><circle cx="40" cy="22" r="4" fill="#f07ca0"/><circle cx="51" cy="18" r="4" fill="#fff7ea"/><circle cx="62" cy="19" r="4" fill="#f07ca0"/><circle cx="71" cy="24" r="3.5" fill="#fff7ea"/></g>`;
+  if(L.accessory==="cicatriz") acc=`<path d="M62 39 L69 48" stroke="#8a3822" stroke-width="2" stroke-linecap="round"/>`;
+  if(L.accessory==="amuleto") acc=`<path d="M45 56 Q55 66 65 56" fill="none" stroke="#e5b84b" stroke-width="2"/><circle cx="55" cy="65" r="4" fill="#6cc4ff" stroke="#1e140c" stroke-width="1.3"/>`;
+
+  return `<svg viewBox="0 0 112 116" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="55" cy="109" rx="28" ry="6" fill="rgba(0,0,0,.32)"/>
+    ${classBack}${backHair}
+    <!-- Piernas y botas -->
+    <rect x="41" y="82" width="11" height="22" rx="4" fill="${c2}" stroke="#1e140c" stroke-width="2"/>
+    <rect x="58" y="82" width="11" height="22" rx="4" fill="${c2}" stroke="#1e140c" stroke-width="2"/>
+    <path d="M38 99 H53 V107 Q45 109 38 106 Z" fill="#3a2718" stroke="#1e140c" stroke-width="2"/>
+    <path d="M57 99 H72 V106 Q65 109 57 107 Z" fill="#3a2718" stroke="#1e140c" stroke-width="2"/>
+    <!-- Torso -->
+    ${fem?`<path d="M36 55 L74 55 L80 88 Q55 94 30 88 Z" fill="${c1}" stroke="#1e140c" stroke-width="2" stroke-linejoin="round"/>`:
+          `<rect x="36" y="54" width="38" height="33" rx="8" fill="${c1}" stroke="#1e140c" stroke-width="2"/>`}
+    <path d="M48 54 L55 72 L62 54 Z" fill="${c2}" opacity=".75"/>
+    <rect x="35" y="75" width="40" height="6" rx="2" fill="#3a2718" stroke="#1e140c" stroke-width="1.6"/>
+    <rect x="51" y="74" width="8" height="8" rx="1.5" fill="${trim}" stroke="#1e140c" stroke-width="1.4"/>
+    <!-- Brazos -->
+    <rect x="27" y="56" width="10" height="22" rx="5" fill="${c1}" stroke="#1e140c" stroke-width="2"/>
+    <circle cx="32" cy="79" r="4.5" fill="${sk}" stroke="#1e140c" stroke-width="1.6"/>
+    <rect x="73" y="56" width="10" height="22" rx="5" fill="${c1}" stroke="#1e140c" stroke-width="2"/>
+    <circle cx="78" cy="79" r="4.5" fill="${sk}" stroke="#1e140c" stroke-width="1.6"/>
+    ${drawWeaponSVG(cat,rarC)}
+    ${classFront}
+    <!-- Cuello y Cabeza -->
+    <rect x="49" y="48" width="12" height="9" rx="3" fill="${skD}" stroke="#1e140c" stroke-width="1.6"/>
+    <ellipse cx="55" cy="36" rx="19" ry="19" fill="${sk}" stroke="#1e140c" stroke-width="2"/>
+    <path d="M40 46 Q55 54 70 46 Q66 54 55 54 Q44 54 40 46 Z" fill="${skD}" opacity=".5"/>
+    ${fem?`<ellipse cx="42" cy="42" rx="3.2" ry="1.8" fill="#ea7b96" opacity=".45"/><ellipse cx="68" cy="42" rx="3.2" ry="1.8" fill="#ea7b96" opacity=".45"/>`:""}
+    <!-- Ojos expresivos con parpadeo -->
+    <g class="eye-blink">
+      <ellipse cx="47" cy="37" rx="3.4" ry="4" fill="#fff" stroke="#1e140c" stroke-width="1.2"/>
+      <circle cx="47.5" cy="37" r="2.2" fill="${ec}"/><circle cx="48.3" cy="36" r=".8" fill="#fff"/>
+      <ellipse cx="63" cy="37" rx="3.4" ry="4" fill="#fff" stroke="#1e140c" stroke-width="1.2"/>
+      <circle cx="63.5" cy="37" r="2.2" fill="${ec}"/><circle cx="64.3" cy="36" r=".8" fill="#fff"/>
+    </g>
+    <path d="M43 31.5 Q47 29.5 51 31.5" fill="none" stroke="${hcD}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M59 31.5 Q63 29.5 67 31.5" fill="none" stroke="${hcD}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M50 45 Q55 48.5 60 45" fill="none" stroke="#7d3e2d" stroke-width="1.8" stroke-linecap="round"/>
+    ${(!fem&&L.hair!=="rapado")?`<path d="M43 47 Q55 55 67 47 Q64 54 55 54 Q46 54 43 47 Z" fill="${hc}" opacity=".42"/>`:""}
+    ${frontHair}${acc}
+  </svg>`;
+}
+
+/* ---------- 2. ILUSTRACIONES DE ENEMIGOS (todas las criaturas del juego) ---------- */
+function enemyWolfSVG(b,d,eye){return `<svg viewBox="0 0 116 112" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="58" cy="103" rx="34" ry="6" fill="rgba(0,0,0,.32)"/>
+  <path d="M78 66 Q98 56 104 42 Q94 42 86 54" fill="${d}" stroke="#1e140c" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M36 74 L30 100 H38 L44 78 M68 74 L74 100 H82 L76 74" fill="${d}" stroke="#1e140c" stroke-width="2"/>
+  <ellipse cx="60" cy="68" rx="28" ry="18" fill="${b}" stroke="#1e140c" stroke-width="2"/>
+  <path d="M44 80 L40 102 H48 L52 80 M62 80 L64 102 H72 L70 80" fill="${b}" stroke="#1e140c" stroke-width="2"/>
+  <path d="M34 50 L28 32 L42 40 L48 28 L54 42 C66 44 74 56 68 68 L36 68 Z" fill="${b}" stroke="#1e140c" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M14 57 L36 48 L39 63 L18 65 Z" fill="${b}" stroke="#1e140c" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="16" cy="58" r="3" fill="#1e140c"/>
+  <path d="M22 64 L26 60 L30 64 L34 60" fill="none" stroke="#fff" stroke-width="1.6"/>
+  <circle cx="38" cy="49" r="3.4" fill="${eye}" stroke="#1e140c" stroke-width="1.2"/>
+  <circle cx="38" cy="49" r="1.4" fill="#1e140c"/>
+</svg>`;}
+
+function enemyRatSVG(){return `<svg viewBox="0 0 116 110" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="56" cy="100" rx="32" ry="6" fill="rgba(0,0,0,.32)"/>
+  <path d="M84 74 Q106 72 108 52 Q102 48 96 58" fill="none" stroke="#c78f84" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="62" cy="72" rx="28" ry="20" fill="#7c7066" stroke="#1e140c" stroke-width="2"/>
+  <ellipse cx="44" cy="46" rx="9" ry="12" fill="#63584f" stroke="#1e140c" stroke-width="2"/>
+  <ellipse cx="44" cy="47" rx="5" ry="7" fill="#d99a8e"/>
+  <path d="M16 68 Q30 48 54 56 Q60 76 44 84 Q20 82 16 68 Z" fill="#8c7f74" stroke="#1e140c" stroke-width="2"/>
+  <circle cx="17" cy="69" r="3.2" fill="#d67f78" stroke="#1e140c" stroke-width="1"/>
+  <circle cx="34" cy="63" r="3.5" fill="#ff3b3b" stroke="#1e140c" stroke-width="1.2"/>
+  <polygon points="24,78 27,84 30,78" fill="#fff" stroke="#1e140c" stroke-width="1"/>
+  <path d="M18 73 L4 70 M18 76 L5 79" stroke="#1e140c" stroke-width="1.4" opacity=".6"/>
+</svg>`;}
+
+function enemySpiderSVG(){return `<svg viewBox="0 0 118 112" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="59" cy="102" rx="38" ry="6" fill="rgba(0,0,0,.35)"/>
+  <g stroke="#1e140c" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M46 66 L22 44 L10 66"/><path d="M44 72 L16 64 L8 88"/><path d="M48 78 L24 84 L18 102"/>
+    <path d="M72 66 L96 44 L108 66"/><path d="M74 72 L102 64 L110 88"/><path d="M70 78 L94 84 L100 102"/>
+  </g>
+  <g stroke="#4b3a4f" stroke-width="2.5" stroke-linecap="round" fill="none">
+    <path d="M46 66 L22 44 L10 66"/><path d="M44 72 L16 64 L8 88"/><path d="M48 78 L24 84 L18 102"/>
+    <path d="M72 66 L96 44 L108 66"/><path d="M74 72 L102 64 L110 88"/><path d="M70 78 L94 84 L100 102"/>
+  </g>
+  <ellipse cx="64" cy="54" rx="22" ry="18" fill="#3a2c3d" stroke="#1e140c" stroke-width="2"/>
+  <path d="M56 44 L64 54 L72 44" fill="none" stroke="#a63636" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="44" cy="70" rx="16" ry="13" fill="#4e3d52" stroke="#1e140c" stroke-width="2"/>
+  <circle cx="36" cy="67" r="3" fill="#ff4d2e"/><circle cx="43" cy="64" r="3.2" fill="#ff4d2e"/><circle cx="50" cy="68" r="2.6" fill="#ff4d2e"/>
+  <path d="M35 80 L38 89 L42 80 M46 80 L49 89 L53 80" fill="#efe6cd" stroke="#1e140c" stroke-width="1.2"/>
+</svg>`;}
+
+function enemySkeletonSVG(){return `<svg viewBox="0 0 112 116" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="56" cy="108" rx="26" ry="6" fill="rgba(0,0,0,.32)"/>
+  <g fill="#e6dfc9" stroke="#1e140c" stroke-width="1.8">
+    <rect x="44" y="80" width="6" height="25" rx="2"/><rect x="62" y="80" width="6" height="25" rx="2"/>
+    <rect x="44" y="75" width="24" height="6" rx="2"/><rect x="53" y="48" width="6" height="28"/>
+    <rect x="42" y="54" width="28" height="4" rx="2"/><rect x="43" y="61" width="26" height="4" rx="2"/><rect x="45" y="68" width="22" height="4" rx="2"/>
+    <path d="M40 54 L30 74 L35 76 L44 57 M72 54 L82 74 L77 76 L68 57"/>
+    <path d="M38 33 C38 17 74 17 74 33 C74 42 68 46 65 48 L65 52 H47 L47 48 C44 46 38 42 38 33 Z"/>
+  </g>
+  <polygon points="81,22 86,28 84,68 78,68 77,28" fill="#a8b2bd" stroke="#1e140c" stroke-width="1.5"/>
+  <rect x="74" y="67" width="13" height="4" fill="#6b5636" stroke="#1e140c" stroke-width="1.2"/>
+  <circle cx="48" cy="34" r="4.5" fill="#1e140c"/><circle cx="64" cy="34" r="4.5" fill="#1e140c"/>
+  <circle cx="48" cy="34" r="2" fill="#70f5c4"/><circle cx="64" cy="34" r="2" fill="#70f5c4"/>
+  <line x1="50" y1="48" x2="50" y2="52" stroke="#1e140c" stroke-width="1.5"/><line x1="56" y1="48" x2="56" y2="52" stroke="#1e140c" stroke-width="1.5"/><line x1="62" y1="48" x2="62" y2="52" stroke="#1e140c" stroke-width="1.5"/>
+</svg>`;}
+
+function enemyGhostSVG(body,glow,crown){return `<svg viewBox="0 0 112 116" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="56" cy="108" rx="24" ry="5" fill="${glow}" opacity=".25"/>
+  <path d="M32 52 C32 22 80 22 80 52 L86 98 L72 90 L60 102 L50 90 L38 100 L26 94 Z" fill="${body}" stroke="#1e140c" stroke-width="2" opacity=".92" style="filter:drop-shadow(0 0 10px ${glow})"/>
+  <path d="M24 58 Q16 70 28 78 M88 58 Q96 70 84 78" fill="none" stroke="${body}" stroke-width="7" stroke-linecap="round"/>
+  ${crown?`<polygon points="40,26 44,14 52,22 56,11 60,22 68,14 72,26" fill="#ffd966" stroke="#1e140c" stroke-width="1.6"/>`:""}
+  <ellipse cx="47" cy="44" rx="4.5" ry="6" fill="#111"/>
+  <ellipse cx="65" cy="44" rx="4.5" ry="6" fill="#111"/>
+  <circle cx="47" cy="44" r="2.2" fill="${glow}"/><circle cx="65" cy="44" r="2.2" fill="${glow}"/>
+  <ellipse cx="56" cy="57" rx="5" ry="3.5" fill="#111"/>
+</svg>`;}
+
+function enemyGolemSVG(rock,dark,core){return `<svg viewBox="0 0 118 116" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="59" cy="108" rx="36" ry="6" fill="rgba(0,0,0,.38)"/>
+  <rect x="34" y="80" width="18" height="25" rx="4" fill="${dark}" stroke="#1e140c" stroke-width="2"/>
+  <rect x="66" y="80" width="18" height="25" rx="4" fill="${dark}" stroke="#1e140c" stroke-width="2"/>
+  <path d="M24 44 L36 30 H82 L94 44 L86 84 H32 Z" fill="${rock}" stroke="#1e140c" stroke-width="2.2" stroke-linejoin="round"/>
+  <rect x="10" y="42" width="16" height="40" rx="6" fill="${dark}" stroke="#1e140c" stroke-width="2"/>
+  <rect x="92" y="42" width="16" height="40" rx="6" fill="${dark}" stroke="#1e140c" stroke-width="2"/>
+  <polygon points="59,46 70,58 59,70 48,58" fill="${core}" stroke="#1e140c" stroke-width="1.8" style="filter:drop-shadow(0 0 8px ${core})"/>
+  <rect x="42" y="14" width="34" height="22" rx="6" fill="${rock}" stroke="#1e140c" stroke-width="2"/>
+  <rect x="47" y="22" width="8" height="5" rx="2" fill="${core}"/><rect x="63" y="22" width="8" height="5" rx="2" fill="${core}"/>
+</svg>`;}
+
+function enemyDragonSVG(body,belly,wing,eye){return `<svg viewBox="0 0 120 116" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="60" cy="107" rx="38" ry="6" fill="rgba(0,0,0,.35)"/>
+  <path d="M62 48 L108 14 L104 42 L114 54 L90 58 L76 66 Z" fill="${wing}" stroke="#1e140c" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M78 82 Q104 88 112 72 Q108 66 98 74" fill="none" stroke="${body}" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="64" cy="76" rx="26" ry="18" fill="${body}" stroke="#1e140c" stroke-width="2"/>
+  <ellipse cx="58" cy="82" rx="18" ry="10" fill="${belly}"/>
+  <rect x="44" y="88" width="11" height="17" rx="3" fill="${body}" stroke="#1e140c" stroke-width="1.8"/>
+  <rect x="70" y="88" width="11" height="17" rx="3" fill="${body}" stroke="#1e140c" stroke-width="1.8"/>
+  <path d="M44 64 L32 34 L50 32 L58 60 Z" fill="${body}" stroke="#1e140c" stroke-width="2"/>
+  <path d="M12 40 L34 26 L48 34 L46 49 L14 49 Z" fill="${body}" stroke="#1e140c" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="38,28 48,10 46,29" fill="#efe6cd" stroke="#1e140c" stroke-width="1.5"/>
+  <circle cx="30" cy="36" r="3.6" fill="${eye}" stroke="#1e140c" stroke-width="1.2"/>
+  <path d="M16 48 L22 44 L28 48 L34 44" fill="none" stroke="#fff" stroke-width="1.4"/>
+</svg>`;}
+
+function enemyKrakenSVG(body,dark){return `<svg viewBox="0 0 118 114" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="59" cy="105" rx="38" ry="6" fill="rgba(0,0,0,.35)"/>
+  <g stroke="#1e140c" stroke-width="2" fill="${dark}">
+    <path d="M36 68 Q14 78 16 98 Q24 102 32 82"/><path d="M48 72 Q40 90 42 104 Q50 104 54 78"/>
+    <path d="M70 72 Q78 90 76 104 Q68 104 64 78"/><path d="M82 68 Q104 78 102 98 Q94 102 86 82"/>
+  </g>
+  <path d="M30 56 C28 18 90 18 88 56 C88 74 30 74 30 56 Z" fill="${body}" stroke="#1e140c" stroke-width="2.2"/>
+  <ellipse cx="46" cy="52" rx="6" ry="7" fill="#ffe66d" stroke="#1e140c" stroke-width="1.6"/>
+  <ellipse cx="72" cy="52" rx="6" ry="7" fill="#ffe66d" stroke="#1e140c" stroke-width="1.6"/>
+  <rect x="45" y="49" width="2" height="6" fill="#1e140c"/><rect x="71" y="49" width="2" height="6" fill="#1e140c"/>
+</svg>`;}
+
+function enemySerpentSVG(body,fin){return `<svg viewBox="0 0 118 112" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="59" cy="103" rx="38" ry="6" fill="rgba(0,0,0,.32)"/>
+  <path d="M96 92 Q86 68 72 80 Q58 92 48 68 Q40 48 26 42" fill="none" stroke="#1e140c" stroke-width="18" stroke-linecap="round"/>
+  <path d="M96 92 Q86 68 72 80 Q58 92 48 68 Q40 48 26 42" fill="none" stroke="${body}" stroke-width="14" stroke-linecap="round"/>
+  <polygon points="44,44 58,28 54,48" fill="${fin}" stroke="#1e140c" stroke-width="1.5"/>
+  <polygon points="70,74 80,58 80,76" fill="${fin}" stroke="#1e140c" stroke-width="1.5"/>
+  <path d="M12 40 L30 30 L40 44 L20 50 Z" fill="${body}" stroke="#1e140c" stroke-width="2"/>
+  <circle cx="25" cy="39" r="3" fill="#ffe45e" stroke="#1e140c" stroke-width="1"/>
+  <path d="M12 44 L4 47 M12 44 L5 41" stroke="#e33" stroke-width="1.8" stroke-linecap="round"/>
+</svg>`;}
+
+function enemyBruteSVG(skin,cloth,horns){return `<svg viewBox="0 0 116 116" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="58" cy="108" rx="34" ry="6" fill="rgba(0,0,0,.35)"/>
+  <rect x="38" y="82" width="14" height="24" rx="4" fill="#3a2c1e" stroke="#1e140c" stroke-width="2"/>
+  <rect x="64" y="82" width="14" height="24" rx="4" fill="#3a2c1e" stroke="#1e140c" stroke-width="2"/>
+  <path d="M26 48 L90 48 L84 86 H32 Z" fill="${cloth}" stroke="#1e140c" stroke-width="2.2" stroke-linejoin="round"/>
+  <rect x="14" y="48" width="14" height="34" rx="6" fill="${skin}" stroke="#1e140c" stroke-width="2"/>
+  <rect x="88" y="48" width="14" height="34" rx="6" fill="${skin}" stroke="#1e140c" stroke-width="2"/>
+  <rect x="92" y="28" width="6" height="46" rx="2" fill="#6b4423" stroke="#1e140c" stroke-width="1.6"/>
+  <path d="M88 26 L108 20 L106 42 L88 38 Z" fill="#9ca6b2" stroke="#1e140c" stroke-width="1.8"/>
+  <ellipse cx="58" cy="34" rx="18" ry="17" fill="${skin}" stroke="#1e140c" stroke-width="2"/>
+  ${horns?`<path d="M40 28 Q26 16 32 6 Q40 18 45 24 M76 28 Q90 16 84 6 Q76 18 71 24" fill="#efe6cd" stroke="#1e140c" stroke-width="1.8"/>`:""}
+  <circle cx="50" cy="33" r="3" fill="#ff4d38" stroke="#1e140c" stroke-width="1.2"/><circle cx="66" cy="33" r="3" fill="#ff4d38" stroke="#1e140c" stroke-width="1.2"/>
+  <polygon points="48,45 50,39 53,45" fill="#fff" stroke="#1e140c" stroke-width="1"/><polygon points="63,45 66,39 68,45" fill="#fff" stroke="#1e140c" stroke-width="1"/>
+</svg>`;}
+
+function enemyHumanoidSVG(p){return `<svg viewBox="0 0 112 116" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="56" cy="109" rx="26" ry="6" fill="rgba(0,0,0,.34)"/>
+  ${p.cape?`<path d="M32 54 L20 102 L92 102 L80 54 Z" fill="${p.cape}" stroke="#1e140c" stroke-width="2"/>`:""}
+  <rect x="41" y="82" width="11" height="24" rx="4" fill="${p.legs||"#2c241d"}" stroke="#1e140c" stroke-width="2"/>
+  <rect x="60" y="82" width="11" height="24" rx="4" fill="${p.legs||"#2c241d"}" stroke="#1e140c" stroke-width="2"/>
+  <rect x="36" y="54" width="40" height="32" rx="8" fill="${p.cloth}" stroke="#1e140c" stroke-width="2"/>
+  <rect x="27" y="56" width="10" height="22" rx="5" fill="${p.cloth}" stroke="#1e140c" stroke-width="2"/>
+  <rect x="75" y="56" width="10" height="22" rx="5" fill="${p.cloth}" stroke="#1e140c" stroke-width="2"/>
+  ${p.shield?`<path d="M16 56 L32 54 L32 76 Q24 85 16 76 Z" fill="${p.accent||"#8c2f1b"}" stroke="#1e140c" stroke-width="1.8"/>`:""}
+  <polygon points="84,18 89,25 89,62 79,62 79,25" fill="#cfd8e3" stroke="#1e140c" stroke-width="1.6"/>
+  <rect x="76" y="61" width="16" height="4" rx="1.5" fill="${p.accent||"#d9a83f"}" stroke="#1e140c" stroke-width="1.2"/>
+  <ellipse cx="56" cy="36" rx="18" ry="18" fill="${p.skin}" stroke="#1e140c" stroke-width="2"/>
+  ${p.hood?`<path d="M35 38 C35 12 77 12 77 38 L71 38 C71 22 41 22 41 38 Z" fill="${p.cloth}" stroke="#1e140c" stroke-width="2"/>`
+          :`<path d="M36 33 C37 16 75 16 76 33 C66 24 46 24 36 33 Z" fill="${p.hair||"#2a201b"}" stroke="#1e140c" stroke-width="1.8"/>`}
+  ${p.crown?`<polygon points="40,21 44,9 51,17 56,6 61,17 68,9 72,21" fill="#ffd966" stroke="#1e140c" stroke-width="1.6"/>`:""}
+  <circle cx="48" cy="36" r="3" fill="${p.eye||"#ff4a38"}" stroke="#1e140c" stroke-width="1.1"/>
+  <circle cx="64" cy="36" r="3" fill="${p.eye||"#ff4a38"}" stroke="#1e140c" stroke-width="1.1"/>
+  <path d="M49 46 L56 44 L63 46" fill="none" stroke="#1e140c" stroke-width="1.8" stroke-linecap="round"/>
+</svg>`;}
+
+function enemyIllustration(id){
+  switch(id){
+    case "rata": return enemyRatSVG();
+    case "lobo": return enemyWolfSVG("#7a828f","#4f5561","#ffda47");
+    case "lobo_alfa": return enemyWolfSVG("#59606e","#333842","#ff5238");
+    case "lobo_invernal": return enemyWolfSVG("#eef3fa","#b4c4d9","#4de3ff");
+    case "arana": return enemySpiderSVG();
+    case "esqueleto": return enemySkeletonSVG();
+    case "espectro": return enemyGhostSVG("#8cc8e6","#70e4ff",false);
+    case "banshee": return enemyGhostSVG("#e1ecf5","#b3f0ff",true);
+    case "pirata_fantasma": return enemyGhostSVG("#4f87b5","#7ad2ff",true);
+    case "djinn_polvo": return enemyGhostSVG("#e8a248","#ffd166",true);
+    case "avatar_tinta": return enemyGhostSVG("#1f1b2e","#a45eff",false);
+    case "avatar_vacio": return enemyGhostSVG("#14121f","#6b7eff",true);
+    case "golem": return enemyGolemSVG("#8e887d","#5c564c","#5bc0ff");
+    case "golem_sal": return enemyGolemSVG("#ede7d8","#bdb5a4","#ffca57");
+    case "golem_cristal": return enemyGolemSVG("#b0e2f2","#6ba8bf","#ff4f6a");
+    case "elemental_tierra": return enemyGolemSVG("#7d5e3a","#4d3820","#90d943");
+    case "elemental_fuego": return enemyGolemSVG("#4a2d2b","#261413","#ff8826");
+    case "guardian_anos": return enemyGolemSVG("#d9bc7a","#8f7539","#fff4b8");
+    case "titan_paginas": return enemyGolemSVG("#e6dec8","#a39982","#c8452f");
+    case "dragon_joven": return enemyDragonSVG("#b53528","#f0b854","#6e1b14","#ffe44d");
+    case "dragon_anciano": return enemyDragonSVG("#d18e2e","#faebaf","#8c5616","#ff5e3a");
+    case "dragon_marino": return enemyDragonSVG("#2e7e94","#bce6f2","#1a4d5c","#9effeb");
+    case "principio": return enemyDragonSVG("#efe4c8","#ffffff","#c9b17e","#ffd94a");
+    case "serpiente_lago": return enemySerpentSVG("#3a7c96","#7ed6eb");
+    case "hidra": return enemySerpentSVG("#3c732e","#8cd959");
+    case "kraken": return enemyKrakenSVG("#5e498f","#3a2961");
+    case "kraken_madre": return enemyKrakenSVG("#82346c","#4a1a3e");
+    case "orco": return enemyBruteSVG("#628f3d","#5c422c",false);
+    case "minotauro": return enemyBruteSVG("#8f5932","#4a2e1c",true);
+    case "gigante": return enemyBruteSVG("#b88e6b","#6e5b44",false);
+    case "dios_menor": return enemyBruteSVG("#ebd6ae","#d9c89a",false);
+    case "trasgo": return enemyHumanoidSVG({skin:"#7db548",cloth:"#63482d",hair:"#2e3d1c",eye:"#ffda47"});
+    case "bandido": return enemyHumanoidSVG({skin:"#d99f68",cloth:"#6b4226",cape:"#3d2817",hood:true,eye:"#1e140c"});
+    case "pirata": case "pirata_cielo": return enemyHumanoidSVG({skin:"#b57648",cloth:"#264d6b",hair:"#a3391a",eye:"#1e140c"});
+    case "cultista": case "cultista_alto": return enemyHumanoidSVG({skin:"#d4c2a3",cloth:"#691b32",cape:"#380b18",hood:true,eye:"#ff3b6b"});
+    case "necro": return enemyHumanoidSVG({skin:"#b4c9a8",cloth:"#263620",cape:"#151f11",hood:true,eye:"#7dff8e"});
+    case "escriba_menor": case "escriba_mayor": case "escriba_alba": return enemyHumanoidSVG({skin:"#efe0c4",cloth:"#7d2638",cape:"#40111b",hood:true,accent:"#e5b84b",eye:"#ffd966"});
+    case "traidor": return enemyHumanoidSVG({skin:"#d99f68",cloth:"#472d5e",cape:"#2a183b",hair:"#b9b3a8",shield:true,accent:"#a02c1a",eye:"#ff4d38"});
+    case "vharok": return enemyHumanoidSVG({skin:"#9c7872",cloth:"#291838",cape:"#140a1f",crown:true,shield:true,accent:"#ff5533",eye:"#ff2b4a"});
+    case "reina_abismo": case "madre_paginas": return enemyHumanoidSVG({skin:"#f0ded3",cloth:"#43296e",cape:"#261445",crown:true,accent:"#e5b84b",eye:"#ff6bf0"});
+    case "sylthara_guardia": case "asesina_sombras": return enemyHumanoidSVG({skin:"#e3cab0",cloth:"#202330",cape:"#11131c",hood:true,accent:"#c8452f",eye:"#ff5252"});
+    case "vampira": return enemyHumanoidSVG({skin:"#f2e7e4",cloth:"#591224",cape:"#2e0610",hair:"#141418",eye:"#ff2e4c"});
+    case "guardia_alba": case "guardia_cielo": case "heraldo_blanco": return enemyHumanoidSVG({skin:"#f5cca4",cloth:"#ebe1c5",cape:"#b8a060",hair:"#e5b84b",shield:true,accent:"#d9a83f",eye:"#3c78d8"});
+    case "heredero_ceniza": case "campeon_arena": case "campeon_borrador": case "caballero_caido": case "rey_sin_nombre": case "general_feliz": case "emperatriz":
+      return enemyHumanoidSVG({skin:"#d9b48f",cloth:"#665038",cape:"#3a2b1c",crown:(id==="heredero_ceniza"||id==="rey_sin_nombre"||id==="general_feliz"||id==="emperatriz"),shield:(id==="campeon_arena"||id==="caballero_caido"),accent:"#d9a83f",eye:"#ff9d3b"});
+    default: return enemyHumanoidSVG({skin:"#d9a066",cloth:"#6b4423",cape:"#3a2414",eye:"#1e140c"});
+  }
+}
+
+/* ---------- 3. DADO D20 SINCRONIZADO (cierra antes de embestir) ---------- */
+let _dTimer1=null,_dTimer2=null;
+function showD20(roll,opts){
+  opts=opts||{};
+  return new Promise(res=>{
+    clearTimeout(_dTimer1); clearInterval(_dTimer2);
+    const ov=$("diceOverlay"); if(!ov){res();return;}
+    const crit=roll===20, fn=roll===1;
+    let fill="#8c2f1b";
+    if(opts.skin==="enemy")fill="#2c2f3a";
+    else if(opts.skin==="flee")fill="#3e6b2f";
+    else if(opts.skin==="skill")fill={guerrero:"#8c2f1b",picaro:"#2a5e32",mago:"#3e2c6b",clerigo:"#a5761f"}[S?S.cls:"guerrero"]||"#8c2f1b";
+    ov.innerHTML=`<div class="dice-wrap">
+      <div class="dice-cube2 ${crit?"crit crit-big":fn?"failnat fumble":""}" id="diceCube2">
+        <svg viewBox="0 0 100 100"><polygon points="50,3 94,29 94,71 50,97 6,71 6,29" fill="${fill}" stroke="#e9d193" stroke-width="3.2"/><polygon points="50,24 74,66 26,66" fill="none" stroke="#e9d193" stroke-width="2" opacity=".78"/><polygon points="50,24 94,29 74,66" fill="rgba(255,255,255,.12)"/></svg>
+        <span class="dnum" id="diceNum">${roll}</span>
+      </div>
+      <div class="dice-label">${esc(opts.label||"Tirada de d20")}</div>
+      <div class="dice-break" id="diceBreak">${(typeof SET!=="undefined"&&SET.anim)?"Tirando el dado…":esc(opts.break||"Resultado: "+roll)}</div>
+    </div>`;
+    ov.classList.add("show");
+    const cube=$("diceCube2"), num=$("diceNum"), brk=$("diceBreak");
+    if(typeof SET!=="undefined"&&!SET.anim){
+      _dTimer1=setTimeout(()=>{ov.classList.remove("show");res();},380);
+      return;
+    }
+    if(window.SFX)SFX.dice();
+    cube.classList.add("rolling");
+    _dTimer2=setInterval(()=>{ if(num)num.textContent=rnd(1,20); },58);
+    _dTimer1=setTimeout(()=>{
+      clearInterval(_dTimer2);
+      if(cube){cube.classList.remove("rolling");cube.classList.add("snap");}
+      if(num)num.textContent=roll;
+      if(brk)brk.innerHTML=esc(opts.break||"Resultado: "+roll)+(crit?` · <b>¡20 NATURAL!</b>`:fn?` · <b>1 natural…</b>`:"");
+      if(window.SFX&&crit)SFX.crit();
+      _dTimer1=setTimeout(()=>{
+        ov.classList.remove("show");
+        res();
+      }, opts.holdMs||540);
+    },580);
+  });
+}
+
+/* Reemplazar doCheck manteniendo TODAS las reglas de v3 (rasgos, clima, cordura, hambre) */
+doCheck=function(stat,dc){
+  const roll=d20(); let bonus=mod(stat); const extra=[];
+  if(S&&S.flags){
+    if(S.flags.bardSong){bonus+=3;extra.push("canción +3");delete S.flags.bardSong;}
+    if(S.flags.bless){bonus+=2;extra.push("bendición +2");S.flags.blessN=(S.flags.blessN||3)-1;if(S.flags.blessN<=0)delete S.flags.bless;}
+    if(S.flags.curse){bonus-=2;extra.push("maldición −2");delete S.flags.curse;}
+    if(S.trait==="erudito"&&stat==="INT"){bonus+=1;extra.push("erudito +1");}
+    if(S.trait==="atleta"&&(stat==="FUE"||stat==="AGI")){bonus+=1;extra.push("atleta +1");}
+    if(S.trait==="negociador"&&stat==="CAR"){bonus+=1;extra.push("negociador +1");}
+    if(S.trait==="suertudo"&&stat==="SUE"){bonus+=1;extra.push("suertudo +1");}
+    if(S.weather){
+      if(S.weather.id==="tormenta"&&(stat==="FUE"||stat==="AGI")){bonus-=1;extra.push("tormenta −1");}
+      if(S.weather.id==="niebla"){if(stat==="AGI"){bonus-=1;extra.push("niebla −1");} if(stat==="SUE"){bonus+=1;extra.push("niebla +1");}}
+      if(S.weather.id==="sol"&&stat==="CAR"){bonus+=1;extra.push("buen día +1");}
+    }
+    if(S.sanity!==undefined&&S.sanity<30){bonus-=1;extra.push("mente rota −1");}
+    if(S.hunger!==undefined&&S.hunger<=10){bonus-=1;extra.push("hambre −1");}
+  }
+  const total=roll+bonus, ok=total>=dc||roll===20;
+  const html=`<span class="roll-chip ${ok?"ok":"fail"}"><span class="dice-anim">d20</span> ${STATNAME[stat]}: ${roll} ${bonus>=0?"+":""}${bonus}${extra.length?" ("+extra.join(", ")+")":""} = ${total} contra DC ${dc} · ${ok?"¡ÉXITO!":"FALLO"}</span>`;
+  showD20(roll,{label:`Tirada de ${STATNAME[stat]}`,break:`${roll} ${bonus>=0?"+":""}${bonus} = ${total} contra DC ${dc} · ${ok?"¡ÉXITO!":"FALLO"}`,holdMs:720});
+  if(window.SFX){ if(ok)setTimeout(()=>SFX.heal(),620); else setTimeout(()=>SFX.miss(),620); }
+  return {roll,total,ok,html};
+};
+
+/* ---------- 4. EFECTOS VISUALES SINCRONIZADOS EN ARENA ---------- */
+function stageEl(){return document.getElementById("arenaStage");}
+function heroF(){return document.getElementById("fHero");}
+function foeF(){return document.getElementById("fFoe");}
+function fxLayer(){
+  const st=stageEl(); if(!st)return null;
+  let fl=st.querySelector(".fx-layer");
+  if(!fl){fl=document.createElement("div");fl.className="fx-layer";st.appendChild(fl);}
+  return fl;
+}
+function spawnSlash(toFoe,color){
+  const fl=fxLayer(); if(!fl||(typeof SET!=="undefined"&&!SET.anim))return;
+  const d=document.createElement("div");
+  d.className="fx-slash "+(toFoe?"to-foe":"to-hero");
+  d.innerHTML=`<svg viewBox="0 0 110 90"><path d="M12 72 Q58 8 98 22" fill="none" stroke="${color||"#fff5c0"}" stroke-width="7" stroke-linecap="round"/><path d="M20 78 Q62 20 96 34" fill="none" stroke="#ff9d42" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg>`;
+  fl.appendChild(d); setTimeout(()=>d.remove(),420);
+}
+function spawnShockwave(xPct,yPct){
+  const fl=fxLayer(); if(!fl||(typeof SET!=="undefined"&&!SET.anim))return;
+  const d=document.createElement("div"); d.className="fx-shockwave";
+  d.style.left=xPct; d.style.top=yPct;
+  fl.appendChild(d); setTimeout(()=>d.remove(),520);
+}
+function spawnProjectile(kind){
+  const fl=fxLayer(); if(!fl||(typeof SET!=="undefined"&&!SET.anim))return;
+  const d=document.createElement("div");
+  if(kind==="arco"){
+    d.className="fx-arrow";
+    d.innerHTML=`<svg viewBox="0 0 52 14"><line x1="2" y1="7" x2="42" y2="7" stroke="#e9d193" stroke-width="2.5"/><polygon points="40,2 51,7 40,12" fill="#fff"/></svg>`;
+  } else {
+    d.className="fx-bolt";
+  }
+  fl.appendChild(d); setTimeout(()=>d.remove(),420);
+}
+function spawnHoly(){
+  const fl=fxLayer(); if(!fl||(typeof SET!=="undefined"&&!SET.anim))return;
+  const d=document.createElement("div"); d.className="fx-holy";
+  fl.appendChild(d); setTimeout(()=>d.remove(),650);
+}
+function floatDmg(el,txt,cls){
+  if(!el)return;
+  const s=document.createElement("span");
+  s.className="float-num "+(cls||"dmg");
+  s.textContent=txt;
+  s.style.left=(34+Math.random()*24)+"%"; s.style.top="4px";
+  el.appendChild(s); setTimeout(()=>s.remove(),1100);
+}
+function syncCombatBars(){
+  if(!C)return;
+  const ep=Math.max(0,C.e.hp/C.e.maxhp*100)+"%";
+  const hp=Math.max(0,S.hp/maxHP()*100)+"%";
+  const eb=$("eBarFill"), et=$("eBarTxt");
+  if(eb)eb.style.width=ep;
+  if(et)et.textContent=`PV enemigo ${Math.max(0,C.e.hp)}/${C.e.maxhp}`;
+  const ff=$("fFoeBar"), fft=$("fFoeTrail"), fh=$("fHeroBar"), fht=$("fHeroTrail");
+  if(ff)ff.style.width=ep;
+  if(fft)fft.style.width=ep;
+  if(fh)fh.style.width=hp;
+  if(fht)fht.style.width=hp;
+  updateHUD();
+}
+function arenaShake(){
+  const st=stageEl(); if(!st||(typeof SET!=="undefined"&&!SET.anim))return;
+  st.classList.remove("arena-shake"); void st.offsetWidth; st.classList.add("arena-shake");
+  setTimeout(()=>st.classList.remove("arena-shake"),360);
+}
+
+/* ---------- 5. RENDERIZADO DE COMBATE SIN PARPADEO ---------- */
+function buildCombatButtons(grid){
+  grid.innerHTML="";
+  const canSkill=S.mp>=(S.cls==="mago"||S.cls==="clerigo"?5:4);
+  const potions=(S.items.pocion||0)+(S.items.pocion_m||0)+(S.items.pocion_x||0);
+  const noFlee=C.opts.noFlee||C.e.id==="vharok"||C.e.id==="traidor"||C.e.id==="dragon_anciano";
+  const mk=(t,sub,fn,dis)=>{
+    const b=document.createElement("button");
+    b.className="choice";
+    b.innerHTML=`<b>${esc(t)}</b><small>${esc(sub)}</small>`;
+    b.disabled=!!dis||!!C.busy;
+    b.addEventListener("click",fn);
+    grid.appendChild(b);
+  };
+  mk("Atacar","Con tu "+weaponObj().name+" · d20",playerAttack);
+  mk(CLASSES[S.cls].skill,CLASSES[S.cls].skillDesc,useSkill,!canSkill);
+  mk("Poción",potions?`Tienes ${potions} · cura en combate`:"No te quedan",usePotion,!potions);
+  mk("Huir",noFlee?"No hay escapatoria":"Tirada de Agilidad (d20)",tryFlee,noFlee);
+}
+
+renderCombat=function(){
+  if(!C)return;
+  const e=C.e;
+  const ep=Math.max(0,e.hp/e.maxhp*100);
+  const hp=Math.max(0,S.hp/maxHP()*100);
+  const existing=stageEl();
+
+  if(existing&&existing.dataset.eid===String(e.id+"_"+e.maxhp)){
+    /* Actualización limpia en su sitio: CERO parpadeo */
+    const cap=document.querySelector(".scene-art .cap");
+    if(cap)cap.textContent="Combate · Ronda "+(C.round||1);
+    const dlHost=document.getElementById("diceLastHost");
+    if(dlHost){
+      dlHost.innerHTML=C.lastTxt
+        ?`<div class="dice-last ${C.lastOk?"ok":"fail"} ${C.lastCrit?"crit":""}"><span class="d20mini">${C.lastRoll||"d20"}</span><span>${esc(C.lastTxt)}</span></div>`
+        :"";
+    }
+    const clogEl=document.querySelector(".clog");
+    if(clogEl){ clogEl.innerHTML=C.log.map(l=>`<p>${l}</p>`).join(""); clogEl.scrollTop=clogEl.scrollHeight; }
+    const grid=document.querySelector(".combat-grid");
+    if(grid)buildCombatButtons(grid);
+    syncCombatBars();
+    return;
+  }
+
+  /* Primer render del combate */
+  const stage=`<div class="arena-stage" id="arenaStage" data-eid="${esc(e.id+"_"+e.maxhp)}">
+    <div class="landscape"></div>
+    <div class="fighter hero" id="fHero">
+      <div class="f-art"><div class="f-sprite">${drawHeroSVG(S)}</div></div>
+      <div class="f-name">${esc(S.name)} · Nv. ${S.lvl}</div>
+      <div class="f-bar"><i class="trail" id="fHeroTrail" style="width:${hp}%"></i><i class="fill" id="fHeroBar" style="width:${hp}%"></i></div>
+    </div>
+    <div class="vs-badge">VS</div>
+    <div class="fighter foe" id="fFoe">
+      <div class="f-art"><div class="f-sprite">${enemyIllustration(e.id)}</div></div>
+      <div class="f-name">${esc(e.name)}</div>
+      <div class="f-bar"><i class="trail" id="fFoeTrail" style="width:${ep}%"></i><i class="fill" id="fFoeBar" style="width:${ep}%"></i></div>
+    </div>
+  </div>`;
+
+  renderScene({cap:"Combate · Ronda "+(C.round||1),art:e.art,title:e.name,html:`
+    ${stage}
+    <div id="diceLastHost">${C.lastTxt?`<div class="dice-last ${C.lastOk?"ok":"fail"} ${C.lastCrit?"crit":""}"><span class="d20mini">${C.lastRoll||"d20"}</span><span>${esc(C.lastTxt)}</span></div>`:""}</div>
+    <div class="bar hp" style="margin-bottom:6px"><i id="eBarFill" style="width:${ep}%"></i><span id="eBarTxt">PV enemigo ${Math.max(0,e.hp)}/${e.maxhp}</span></div>
+    <div class="clog">${C.log.map(l=>`<p>${l}</p>`).join("")}</div>`,
+    choices:[]
+  });
+
+  const arenaLand=document.querySelector("#arenaStage .landscape");
+  const topLand=document.querySelector(".scene-art .landscape");
+  if(arenaLand&&topLand)arenaLand.innerHTML=topLand.innerHTML;
+
+  const host=document.querySelector(".scene-body");
+  const grid=document.createElement("div");
+  grid.className="combat-grid";
+  buildCombatButtons(grid);
+  host.appendChild(grid);
+  const clogEl=document.querySelector(".clog"); if(clogEl)clogEl.scrollTop=clogEl.scrollHeight;
+};
+
+/* ---------- 6. COREOGRAFÍA DE TURNOS SINCRONIZADA ---------- */
+function setLastUI(roll,txt,ok,crit){
+  if(!C)return;
+  C.lastRoll=roll; C.lastTxt=txt; C.lastOk=ok; C.lastCrit=crit; C.lastHtml="1";
+  const dlHost=document.getElementById("diceLastHost");
+  if(dlHost)dlHost.innerHTML=`<div class="dice-last ${ok?"ok":"fail"} ${crit?"crit":""}"><span class="d20mini">${roll}</span><span>${esc(txt)}</span></div>`;
+}
+function pushLog(t){
+  if(!C)return;
+  C.log.push(t); if(C.log.length>14)C.log.shift();
+  const clogEl=document.querySelector(".clog");
+  if(clogEl){ clogEl.innerHTML=C.log.map(l=>`<p>${l}</p>`).join(""); clogEl.scrollTop=clogEl.scrollHeight; }
+}
+
+async function strikeFoeV7(dmg,txt,crit,fxKind){
+  const w=weaponObj(), cat=w.cat||"espada", rar=w.rarity||"comun";
+  let bonus=0, extra="";
+  if(cat==="espada")bonus+=2;
+  if(cat==="lanza"&&(C.round||1)===1){bonus+=4;extra=" Tu lanza aprovecha el alcance.";}
+  if(cat==="hacha"&&crit){bonus+=Math.floor(dmg*.5);extra=" El hacha hace el crítico devastador.";}
+  if(cat==="daga"&&Math.random()<.5){bonus+=rnd(2,4);extra=" La daga envenena la herida.";}
+  if(cat==="arco"&&Math.random()<.25){bonus+=Math.floor(dmg*.4);extra=" ¡Segunda flecha por sorpresa!";}
+  if(rar==="raro")bonus+=2;
+  if(rar==="epico")bonus+=4;
+  if(rar==="legendario"){bonus+=7; S.hp=Math.min(maxHP(),S.hp+2); extra+=" El arma legendaria te devuelve 2 PV.";}
+  if(cat==="baston")S.mp=Math.min(maxMP(),S.mp+2);
+  if(cat==="maza"&&Math.random()<.3){C.stunned=true;extra+=" ¡Aturdes al enemigo!";}
+  if(bonus>0){dmg+=bonus; txt+=` <span class="fx gold">(+${bonus} por tu ${esc(w.name)})</span>`;}
+  if(extra)txt+=extra;
+
+  C.e.hp-=dmg; pushLog(txt); syncCombatBars();
+  const f=foeF(), st=stageEl();
+  if(fxKind==="arco"){ spawnProjectile("arco"); await wait(210); }
+  else if(fxKind==="magic"){ spawnProjectile("bolt"); await wait(260); }
+  else if(fxKind==="holy"){ spawnHoly(); }
+  else { spawnSlash(true,crit?"#ffe66d":"#fff5c0"); }
+
+  if(f){
+    f.classList.remove("got-hit"); void f.offsetWidth; f.classList.add("got-hit");
+    floatDmg(f,(crit?"¡CRÍT! ":"−")+dmg,crit?"crit":"dmg");
+  }
+  if(crit){
+    spawnShockwave("78%","52%");
+    if(st){st.classList.add("crit-flash"); setTimeout(()=>st.classList.remove("crit-flash"),520);}
+  }
+  arenaShake();
+  if(window.SFX){crit?SFX.crit():SFX.hit();}
+  await wait(440);
+
+  if(C.e.hp>0&&S.companion&&S.companion.kind==="fire"){
+    const fd=rnd(2,5); C.e.hp-=fd; pushLog(`<b>${esc(S.companion.name)}</b> escupe fuego: ${fd} de daño extra.`);
+    syncCombatBars(); if(f)floatDmg(f,"−"+fd,"dmg"); await wait(300);
+  }
+  if(C.e.hp>0&&S.ally){
+    const ad=rnd(3,6); C.e.hp-=ad; pushLog(`<b>${esc(S.ally.name)}</b> apoya el ataque: ${ad} de daño.`);
+    syncCombatBars(); if(f)floatDmg(f,"−"+ad,"dmg"); await wait(300);
+  }
+  if(C.e.hp<=0){
+    if(f)f.classList.add("dead");
+    await wait(620);
+    winCombat();
+    return true;
+  }
+  return false;
+}
+
+async function enemyTurnV7(){
+  if(!C||C.over)return;
+  const e=C.e;
+  if(C.stunned){
+    C.stunned=false;
+    pushLog(`<b>${esc(e.name)}</b> está aturdido por tu maza y pierde su turno.`);
+    const f0=foeF(); if(f0)floatDmg(f0,"¡Aturdido!","miss");
+    await wait(420); C.round=(C.round||1)+1; return;
+  }
+  let need=11+armorObj().def+mod("AGI");
+  if(S.companion&&S.companion.kind==="dodge")need+=2;
+  const eroll=d20(), ebonus=Math.floor(e.atk*0.6), etotal=eroll+ebonus, hit=etotal>=need||eroll===20;
+
+  await showD20(eroll,{skin:"enemy",label:`Ataque de ${e.name}`,break:`${eroll} + ${ebonus} = ${etotal} contra tu defensa ${need} · ${hit?"Te alcanza":"Falla"}`});
+  setLastUI(eroll,`Enemigo: ${eroll} + ${ebonus} = ${etotal} vs tu defensa ${need} · ${hit?"te golpea":"falla"}`,!hit,false);
+
+  const f=foeF(), h=heroF();
+  if(f){f.classList.add("windup-f"); await wait(110); f.classList.remove("windup-f"); f.classList.add("lunge-f");}
+  await wait(160);
+
+  if(hit){
+    const dmg=Math.max(1,e.atk+rnd(0,3)-armorObj().def); S.hp-=dmg;
+    spawnSlash(false,"#ff8a6b");
+    pushLog(`<b>${esc(e.name)}</b> te golpea (${eroll}): <span class="fx bad">−${dmg} PV</span>.`);
+    if(h){h.classList.remove("got-hit"); void h.offsetWidth; h.classList.add("got-hit"); floatDmg(h,"−"+dmg,"hurt");}
+    arenaShake(); if(window.SFX)SFX.hit();
+    syncCombatBars();
+    await wait(360);
+    if(f)f.classList.remove("lunge-f");
+    if(S.hp<=0){ loseCombat(); return; }
+  } else {
+    if(h){h.classList.remove("dodging"); void h.offsetWidth; h.classList.add("dodging"); floatDmg(h,"¡Esquiva!","miss");}
+    pushLog(`<b>${esc(e.name)}</b> ataca (${eroll}) y lo esquivas por un palmo.`);
+    if(window.SFX)SFX.miss();
+    await wait(340);
+    if(f)f.classList.remove("lunge-f");
+  }
+  C.round=(C.round||1)+1;
+}
+
+playerAttack=async function(){
+  if(!C||C.busy||C.over)return;
+  C.busy=true; renderCombat();
+  const stat=atkStat(), w=weaponObj(), cat=w.cat||"espada";
+  let roll=d20(), rerolled=false;
+  if(roll===1&&S.trait==="suertudo"&&S.flags.rerollDay!==S.day){S.flags.rerollDay=S.day;rerolled=true;roll=d20();}
+  const bonus=mod(stat)+Math.floor(w.dmg/3), total=roll+bonus, crit=roll===20, fumble=roll===1;
+  const hit=!fumble&&(total>=C.e.def||crit);
+
+  await showD20(roll,{label:`Tu ataque con ${w.name}`+(rerolled?" · ¡tu suerte repitió el 1!":""),break:`${roll} ${bonus>=0?"+":""}${bonus} = ${total} contra Defensa ${C.e.def} · ${crit?"¡CRÍTICO!":hit?"¡Impacta!":"Falla"}`});
+  setLastUI(roll,`Tu ataque: ${roll} ${bonus>=0?"+":""}${bonus} = ${total} vs Defensa ${C.e.def} · ${crit?"¡CRÍTICO!":hit?"impacta":"falla"}`,hit,crit);
+
+  const h=heroF(), f=foeF();
+  if(h&&cat!=="arco"){h.classList.add("windup-h"); await wait(100); h.classList.remove("windup-h"); h.classList.add("lunge-h");}
+  else if(h){h.classList.add("windup-h"); await wait(120); h.classList.remove("windup-h");}
+  await wait(140);
+
+  if(fumble){
+    pushLog(`Tiras un <b>1 natural</b>. Tropiezas de forma espectacular y no das ni al aire.`);
+    if(f)floatDmg(f,"¡Pifia!","miss");
+    if(window.SFX)SFX.miss();
+    await wait(320); if(h)h.classList.remove("lunge-h");
+  } else if(hit){
+    let dmg=w.dmg+Math.max(0,mod(stat))+rnd(0,3); if(crit)dmg*=2;
+    const dead=await strikeFoeV7(dmg,`Atacas (${roll}) e impactas${crit?" ¡CRÍTICO!":""}: <b>${dmg} de daño</b>.`,crit,cat==="arco"?"arco":"slash");
+    if(h)h.classList.remove("lunge-h");
+    if(dead){C.busy=false;return;}
+  } else {
+    if(f){f.classList.remove("dodging"); void f.offsetWidth; f.classList.add("dodging"); floatDmg(f,"¡Falla!","miss");}
+    pushLog(`Atacas (${roll} contra defensa ${C.e.def}) y fallas por un palmo.`);
+    if(window.SFX)SFX.miss();
+    await wait(320); if(h)h.classList.remove("lunge-h");
+  }
+  await enemyTurnV7();
+  C.busy=false; if(C&&!C.over)renderCombat();
+};
+
+useSkill=async function(){
+  if(!C||C.busy||C.over)return;
+  const cost=(S.cls==="mago"||S.cls==="clerigo")?5:4;
+  if(S.mp<cost)return;
+  C.busy=true; renderCombat(); S.mp-=cost; updateHUD();
+
+  const roll=d20();
+  await showD20(roll,{skin:"skill",label:`Canalizas: ${CLASSES[S.cls].skill}`,break:`d20 = ${roll} · ¡habilidad desatada!`});
+  setLastUI(roll,`${CLASSES[S.cls].skill}: d20 = ${roll}`,true,roll===20);
+
+  const h=heroF();
+  if(h){h.classList.add("casting"); setTimeout(()=>h.classList.remove("casting"),560);}
+  if(window.SFX)SFX.magic();
+  await wait(190);
+
+  let dead=false;
+  if(S.cls==="guerrero"){
+    if(h){h.classList.add("lunge-h");}
+    const dmg=Math.floor(weaponObj().dmg*1.8)+Math.max(0,mod("FUE"))+rnd(1,4);
+    dead=await strikeFoeV7(dmg,`<b>Golpe brutal:</b> descargas todo tu peso… ¡<b>${dmg} de daño</b>!`,roll===20,"slash");
+    if(h)h.classList.remove("lunge-h");
+  } else if(S.cls==="picaro"){
+    if(h){h.classList.add("lunge-h");}
+    const dmg=weaponObj().dmg+Math.max(0,mod("AGI"))+rnd(3,7);
+    dead=await strikeFoeV7(dmg,`<b>Puñalada sombría:</b> apareces donde no miraba. <b>${dmg} de daño</b> seguro.`,roll===20,"slash");
+    if(h)h.classList.remove("lunge-h");
+  } else if(S.cls==="mago"){
+    const dmg=rnd(10,16)+Math.max(0,mod("INT"))+(S.lvl>10?6:0);
+    dead=await strikeFoeV7(dmg,`<b>Bola de fuego:</b> el aire arde. <b>${dmg} de daño</b> que ignora defensas.`,roll===20,"magic");
+  } else {
+    const dmg=rnd(6,10)+Math.max(0,mod("CAR")), heal=rnd(5,9);
+    S.hp=Math.min(maxHP(),S.hp+heal);
+    if(h)floatDmg(h,"+"+heal,"heal");
+    dead=await strikeFoeV7(dmg,`<b>Luz sagrada:</b> <b>${dmg} de daño</b> al enemigo y te curas ${heal} PV.`,roll===20,"holy");
+  }
+  if(dead){C.busy=false;return;}
+  await enemyTurnV7();
+  C.busy=false; if(C&&!C.over)renderCombat();
+};
+
+usePotion=async function(){
+  if(!C||C.busy||C.over)return;
+  C.busy=true; renderCombat();
+  let healed=0;
+  if((S.items.pocion||0)>0){S.items.pocion--;healed=18;pushLog(`Bebes una poción: <b>+18 PV</b>.`);}
+  else if((S.items.pocion_m||0)>0){S.items.pocion_m--;healed=40;pushLog(`Bebes una poción mayor: <b>+40 PV</b>.`);}
+  else if((S.items.pocion_x||0)>0){S.items.pocion_x--;healed=80;pushLog(`Bebes una poción suprema: <b>+80 PV</b>.`);}
+  if(healed){
+    S.hp=Math.min(maxHP(),S.hp+healed);
+    const h=heroF(); if(h){h.classList.add("healing");setTimeout(()=>h.classList.remove("healing"),700);floatDmg(h,"+"+healed,"heal");}
+    if(window.SFX)SFX.potion();
+    syncCombatBars();
+  }
+  await wait(480);
+  await enemyTurnV7();
+  C.busy=false; if(C&&!C.over)renderCombat();
+};
+
+tryFlee=async function(){
+  if(!C||C.busy||C.over)return;
+  C.busy=true; renderCombat();
+  const r=doCheck("AGI",11);
+  setLastUI(r.roll,`Huida: ${r.total} contra DC 11 · ${r.ok?"escapas":"te cortan el paso"}`,r.ok,false);
+  await wait(1280);
+  if(r.ok){
+    pendingNotes.push(r.html+`<p><span class="fx good">Escapas por los pelos. El camino te da otra oportunidad.</span></p>`);
+    C=null; fx.day(1); homeScene(); return;
+  }
+  pushLog(`Intentas huir (${r.total} contra DC 11) y te corta el paso.`);
+  await enemyTurnV7();
+  C.busy=false; if(C&&!C.over)renderCombat();
+};
+
+/* ---------- 7. AMBIENTACIÓN LIMPIA EN ESCENAS (sin Canvas superpuestos ni fugas) ---------- */
+const _rsV7=renderScene;
+renderScene=function(o){
+  _rsV7(o);
+  const artEl=document.querySelector(".scene-art");
+  if(!artEl||artEl.querySelector(".ambient-motes"))return;
+  if(typeof SET!=="undefined"&&!SET.anim)return;
+  const mood=o.art||"espada";
+  const colorMap={
+    bosque:"#c8f582",huevo:"#c8f582",fuego:"#ff9a3c",volcan:"#ff8c2b",corazon:"#ff8ca8",
+    luna:"#d4e6ff",mazmorra:"#a394ff",templo:"#ffe98a",escudo:"#ffe98a",
+    ciudad:"#ffe094",mercado:"#ffe094",gremio:"#ffe094",corona:"#ffd966",dragon:"#ffae52"
+  };
+  const col=colorMap[mood]||"#fff4cf";
+  const motes=document.createElement("div");
+  motes.className="ambient-motes";
+  for(let i=0;i<10;i++){
+    const m=document.createElement("i");
+    const sz=2.5+Math.random()*3.5;
+    m.style.cssText=`width:${sz}px;height:${sz}px;left:${6+Math.random()*88}%;bottom:${Math.random()*40}%;background:${col};box-shadow:0 0 6px ${col};animation-duration:${3.5+Math.random()*4}s;animation-delay:${Math.random()*3.5}s`;
+    motes.appendChild(m);
+  }
+  artEl.appendChild(motes);
+};
+
+console.log("%c✨ Vida de Aventurero — Motor visual v7 activo","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
 </body>
 </html>

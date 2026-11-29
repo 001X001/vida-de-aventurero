@@ -1659,7 +1659,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.1 · 50 capítulos · v23.1</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.2 · 50 capítulos · v23.2</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -6025,7 +6025,7 @@ renderCombat=function(){
       <div class="f-bar"><i class="trail" id="fHeroTrail" style="width:${hp}%"></i><i class="fill" id="fHeroBar" style="width:${hp}%"></i></div>
     </div>
     <div class="vs-badge">VS</div>
-    <div class="fighter foe" id="fFoe">
+    <div class="fighter foe ${["lobo","lobo_alfa","lobo_invernal","rata","dragon_joven","dragon_anciano","dragon_marino","principio","serpiente_lago","hidra"].includes(e.id)?"face-left":""}" id="fFoe">
       <div class="f-art"><div class="f-sprite">${enemyIllustration(e.id)}</div></div>
       <div class="f-name">${esc(e.name)}</div>
       <div class="f-bar"><i class="trail" id="fFoeTrail" style="width:${ep}%"></i><i class="fill" id="fFoeBar" style="width:${ep}%"></i></div>
@@ -7032,8 +7032,8 @@ try{
 /* ---------- 5. MOCHILA ILUSTRATIVA CON ICONOS ---------- */
 const V14_ICONS={
   oro:"<svg viewBox='0 0 24 24' fill='none' stroke='#d9a83f' stroke-width='1.8'><circle cx='12' cy='12' r='8' fill='#d9a83f'/><circle cx='12' cy='12' r='4.5' fill='none' stroke='#7a5230'/><path d='M12 9.5v5M9.8 11h4.4' stroke='#7a5230'/></svg>",
-  espada:"<svg viewBox='0 0 24 24' fill='none' stroke='#dce3ec' stroke-width='1.8'><path d='M5 19L17.5 6.5M14 3l7 7-3.5 1L14 7.5 14 3zM5 19l-2 2'/></svg>",
-  armadura:"<svg viewBox='0 0 24 24' fill='none' stroke='#8a94a6' stroke-width='1.8'><path d='M12 3l7 2.5V11c0 5-3 8-7 10-4-2-7-5-7-10V5.5L12 3z'/></svg>",
+  espada:"<svg class='icon-sword' viewBox='0 0 24 24'><path d='M11 13 L20 4' stroke='#eef2f7' stroke-width='3.2' stroke-linecap='round'/><path d='M11 13 L20 4' stroke='#ffffff' stroke-width='1' stroke-linecap='round' opacity='.85'/><polygon points='20,4 22,2 21,7' fill='#dfe7ef' stroke='#8a94a6' stroke-width='.6'/><rect x='7.7' y='11.6' width='7' height='2.4' rx='1.1' transform='rotate(45 11.2 12.8)' fill='#d9a83f' stroke='#7a5230' stroke-width='.7'/><path d='M10.2 13.8 L4.6 19.4' stroke='#734926' stroke-width='3' stroke-linecap='round'/><circle cx='4.1' cy='19.9' r='1.4' fill='#d9a83f' stroke='#7a5230' stroke-width='.6'/><path d='M18.5 1.5 l.6 1.4 1.4.6 -1.4.6 -.6 1.4 -.6-1.4 -1.4-.6 1.4-.6 z' fill='#ffe9a8'/></svg>",
+  armadura:"<svg class='icon-sword' viewBox='0 0 24 24'><path d='M12 2.5 L19 5 V11 C19 16 15.5 19.5 12 21 C8.5 19.5 5 16 5 11 V5 Z' fill='#8a94a6' stroke='#5b6572' stroke-width='1'/><path d='M12 2.5 L19 5 V11 C19 16 15.5 19.5 12 21 Z' fill='#aeb8c4' opacity='.55'/><path d='M12 5.5 L16.5 7 V11 C16.5 14.2 14.5 16.6 12 17.8 C9.5 16.6 7.5 14.2 7.5 11 V7 Z' fill='#d9a83f' opacity='.9'/><path d='M12 7.5 L12 16' stroke='#fff' stroke-width='1' opacity='.7'/></svg>",
   pocion:"<svg viewBox='0 0 24 24' fill='none' stroke='#c8552f' stroke-width='1.8'><path d='M10 3h4M11 3v5l-4 6a4 4 0 0 0 3.5 6h3a4 4 0 0 0 3.5-6l-4-6V3'/><path d='M8 14h8' stroke='#e07a9a'/></svg>",
   pocion_m:"<svg viewBox='0 0 24 24' fill='none' stroke='#a03d1c' stroke-width='1.8'><path d='M10 3h4M11 3v5l-4 6a4 4 0 0 0 3.5 6h3a4 4 0 0 0 3.5-6l-4-6V3'/><path d='M8 14h8' stroke='#ffb838'/></svg>",
   elixir:"<svg viewBox='0 0 24 24' fill='none' stroke='#4f96e8' stroke-width='1.8'><path d='M10 3h4M11 3v5l-4 6a4 4 0 0 0 3.5 6h3a4 4 0 0 0 3.5-6l-4-6V3'/><path d='M8 14h8' stroke='#7fb2d9'/></svg>",
@@ -8612,8 +8612,8 @@ if(typeof completeMission==="function"){
 /* 6. Mochila reparada: todos los objetos usables + nombres completos en español */
 const BAG_ICONS={
   oro:"<svg viewBox='0 0 24 24' fill='none' stroke='#d9a83f' stroke-width='1.8'><circle cx='12' cy='12' r='8' fill='#d9a83f'/><circle cx='12' cy='12' r='4.5' fill='none' stroke='#7a5230'/><path d='M12 9.5v5M9.8 11h4.4' stroke='#7a5230'/></svg>",
-  espada:"<svg viewBox='0 0 24 24' fill='none' stroke='#dce3ec' stroke-width='1.8'><path d='M5 19L17.5 6.5M14 3l7 7-3.5 1L14 7.5 14 3zM5 19l-2 2'/></svg>",
-  armadura:"<svg viewBox='0 0 24 24' fill='none' stroke='#8a94a6' stroke-width='1.8'><path d='M12 3l7 2.5V11c0 5-3 8-7 10-4-2-7-5-7-10V5.5L12 3z'/></svg>",
+  espada:"<svg class='icon-sword' viewBox='0 0 24 24'><path d='M11 13 L20 4' stroke='#eef2f7' stroke-width='3.2' stroke-linecap='round'/><path d='M11 13 L20 4' stroke='#ffffff' stroke-width='1' stroke-linecap='round' opacity='.85'/><polygon points='20,4 22,2 21,7' fill='#dfe7ef' stroke='#8a94a6' stroke-width='.6'/><rect x='7.7' y='11.6' width='7' height='2.4' rx='1.1' transform='rotate(45 11.2 12.8)' fill='#d9a83f' stroke='#7a5230' stroke-width='.7'/><path d='M10.2 13.8 L4.6 19.4' stroke='#734926' stroke-width='3' stroke-linecap='round'/><circle cx='4.1' cy='19.9' r='1.4' fill='#d9a83f' stroke='#7a5230' stroke-width='.6'/><path d='M18.5 1.5 l.6 1.4 1.4.6 -1.4.6 -.6 1.4 -.6-1.4 -1.4-.6 1.4-.6 z' fill='#ffe9a8'/></svg>",
+  armadura:"<svg class='icon-sword' viewBox='0 0 24 24'><path d='M12 2.5 L19 5 V11 C19 16 15.5 19.5 12 21 C8.5 19.5 5 16 5 11 V5 Z' fill='#8a94a6' stroke='#5b6572' stroke-width='1'/><path d='M12 2.5 L19 5 V11 C19 16 15.5 19.5 12 21 Z' fill='#aeb8c4' opacity='.55'/><path d='M12 5.5 L16.5 7 V11 C16.5 14.2 14.5 16.6 12 17.8 C9.5 16.6 7.5 14.2 7.5 11 V7 Z' fill='#d9a83f' opacity='.9'/><path d='M12 7.5 L12 16' stroke='#fff' stroke-width='1' opacity='.7'/></svg>",
   pocion:"<svg viewBox='0 0 24 24' fill='none' stroke='#c8552f' stroke-width='1.8'><path d='M10 3h4M11 3v5l-4 6a4 4 0 0 0 3.5 6h3a4 4 0 0 0 3.5-6l-4-6V3'/><path d='M8 14h8' stroke='#e07a9a'/></svg>",
   elixir:"<svg viewBox='0 0 24 24' fill='none' stroke='#4f96e8' stroke-width='1.8'><path d='M10 3h4M11 3v5l-4 6a4 4 0 0 0 3.5 6h3a4 4 0 0 0 3.5-6l-4-6V3'/><path d='M8 14h8' stroke='#7fb2d9'/></svg>",
   comida:"<svg viewBox='0 0 24 24' fill='none' stroke='#c8552f' stroke-width='1.8'><path d='M4 12a8 8 0 0 0 16 0H4z'/><path d='M9 12V6M15 12V6' stroke='#7a5230'/></svg>",
@@ -11346,6 +11346,19 @@ function unequipSlot(slot){
   updateHUD();
 }
 
+function sellGear(id){
+  ensureGear();
+  const it=gearObj(id); if(!it||!S.ownedGear[id]) return;
+  const price=Math.max(1,Math.floor(it.price/2));
+  if(S.gear[it.slot]===id) S.gear[it.slot]=null;
+  delete S.ownedGear[id];
+  fx.gold(price);
+  clampVitals();
+  try{ if(typeof SFX!=="undefined"&&SFX.coin) SFX.coin(); }catch(e){}
+  toastMsg("Accesorio vendido", it.name+" · +"+price+" de oro.");
+  updateHUD();
+}
+
 function giveGear(id,autoEquip){
   ensureGear();
   const it=gearObj(id); if(!it) return false;
@@ -11592,7 +11605,7 @@ window.gearManageSheet=function(from){
             <b>${esc(it.name)} <span class="gear-rar" style="color:${rCol}">${esc(rName)}</span></b>
             <small>${esc(GEAR_SLOTS[it.slot].label)} · ${esc(it.desc)}</small>
           </div>
-          ${eq?`<button class="mini-btn" disabled>Equipado ✓</button>`:`<button class="mini-btn solid" data-eq="${it.id}">Equipar</button>`}
+          ${eq?`<button class="mini-btn" disabled>Equipado ✓</button>`:`<button class="mini-btn solid" data-eq="${it.id}">Equipar</button>`} <button class="mini-btn" data-sell="${it.id}">Vender ${Math.max(1,Math.floor(it.price/2))} oro</button>
         </div>`;
       }).join("")}</div>`
     : `<p class="flavor">Todavía no tienes accesorios en tu mochila. Visita la joyería del Mercado de Piedralta o derrota jefes para conseguirlos.</p>`;
@@ -11605,6 +11618,7 @@ window.gearManageSheet=function(from){
     <button class="big-btn ghost" id="btnGearBack">${from==="char"?"Volver a mi personaje":from==="bag"?"Volver a la mochila":"Cerrar"}</button>`);
 
   document.querySelectorAll("[data-eq]").forEach(b=>b.addEventListener("click",()=>{ equipGear(b.dataset.eq); gearManageSheet(from); }));
+  document.querySelectorAll("[data-sell]").forEach(b=>b.addEventListener("click",()=>{ sellGear(b.dataset.sell); gearManageSheet(from); }));
   document.querySelectorAll("[data-uneq]").forEach(b=>b.addEventListener("click",()=>{ unequipSlot(b.dataset.uneq); gearManageSheet(from); }));
   const bk=$("btnGearBack");
   if(bk) bk.addEventListener("click",()=>{ if(from==="char")charSheet(); else if(from==="bag")bagSheet(); else closeSheet(); });
@@ -11675,6 +11689,55 @@ try{
   if(typeof bagSheet==="function"){ const _bg231=bagSheet; bagSheet=function(){ grant231(); _bg231(); }; }
 }catch(e){}
 console.log("%c🎒 Vida de Aventurero — v23.1 activa","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+<style>
+/* ===== v23.2: enemigos de perfil miran al héroe + iconos con brillo ===== */
+.fighter.foe.face-left .f-sprite svg{transform:none}
+.fighter.foe.face-left .f-art svg{transform:none}
+@keyframes swordShine{0%,100%{filter:drop-shadow(0 0 0 rgba(255,233,168,0))}50%{filter:drop-shadow(0 0 5px rgba(255,233,168,.9))}}
+.icon-sword{animation:swordShine 2.6s ease-in-out infinite}
+</style>
+<script>
+/* ===== v23.2: vender arma y armadura en el mercado ===== */
+(function(){
+"use strict";
+try{
+  const _market232=window.marketScene;
+  window.marketScene=function(){
+    _market232();
+    try{
+      const ch=document.querySelector(".scene-body .choices");
+      if(!ch||!S||ch.querySelector("#btnSellWeapon")) return;
+      const w=weaponObj(), a=armorObj();
+      const mkBtn=(id,label,sub,disabled,fn)=>{
+        const b=document.createElement("button");
+        b.className="choice"; b.id=id;
+        b.innerHTML=`<b>${esc(label)}</b><small>${esc(sub)}</small>`;
+        if(disabled) b.disabled=true;
+        b.addEventListener("click",fn);
+        ch.appendChild(b);
+      };
+      mkBtn("btnSellWeapon","Vender tu arma: "+w.name,
+        w.price>0?("Te dan "+Math.floor(w.price/2)+" de oro · vuelves a Puños y valor"):"Ya llevas Puños y valor, nada que vender",
+        !(w.price>0), ()=>{
+          const pr=Math.floor(w.price/2); const nm=w.name;
+          S.weapon="puños"; fx.gold(pr);
+          pendingNotes.push(`<span class="fx gold">Vendes ${esc(nm)} por ${pr} de oro. Bruna ni parpadea: «Otro día, otra espada.»</span>`);
+          marketScene();
+        });
+      mkBtn("btnSellArmor","Vender tu armadura: "+a.name,
+        a.price>0?("Te dan "+Math.floor(a.price/2)+" de oro · vuelves a Ropa de viaje"):"Ya llevas Ropa de viaje, nada que vender",
+        !(a.price>0), ()=>{
+          const pr=Math.floor(a.price/2); const nm=a.name;
+          S.armor="ropa"; fx.gold(pr);
+          pendingNotes.push(`<span class="fx gold">Vendes ${esc(nm)} por ${pr} de oro.</span>`);
+          marketScene();
+        });
+    }catch(e){}
+  };
+}catch(e){}
+console.log("%c⚔️ Vida de Aventurero — v23.2 activa","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 </body>

@@ -864,7 +864,7 @@ function marketScene(){
     ch.push({t:`${w.name} · ${w.price} oro`,sub:own?"Ya la llevas equipada":`Daño ${w.dmg} (la tuya: ${weaponObj().dmg})`,disabled:own||S.gold<w.price,fn:()=>{fx.gold(-w.price);S.weapon=w.id;pendingNotes.push(`<span class="fx gold">Equipas: ${esc(w.name)}.</span>`);marketScene();}});});
   ARMORS.slice(1).forEach(a=>{const own=S.armor===a.id;
     ch.push({t:`${a.name} · ${a.price} oro`,sub:own?"Ya la llevas puesta":`Defensa +${a.def} (la tuya: +${armorObj().def})`,disabled:own||S.gold<w.price,fn:()=>{fx.gold(-a.price);S.armor=a.id;pendingNotes.push(`<span class="fx gold">Te pones: ${esc(a.name)}.</span>`);marketScene();}});});
-  SHOP_ITEMS.forEach(it=>{const amuletDone=it.id==="amuleto"&&S.flags.amuletBought;ch.push({t:`${it.name} · ${it.price} oro`,sub:amuletDone?"Ya llevas su suerte contigo (Suerte +2 aplicada)":`${it.desc} Tienes: ${S.items[it.id]||0}`,disabled:S.gold<it.price||amuletDone,fn:()=>{fx.gold(-it.price);fx.addItem(it.id);if(it.id==="amuleto"){S.flags.amuletBought=true;S.stats.SUE+=2;pendingNotes.push(`<span class="fx gold">El amuleto vibra: Suerte +2 permanente.</span>`);}marketScene();}});});
+  SHOP_ITEMS.forEach(it=>{const amuletDone=it.id==="amuleto"&&(S.items.amuleto||0)>0;ch.push({t:`${it.name} · ${it.price} oro`,sub:amuletDone?"Ya tienes uno: equípalo en tu Mochila (+2 Suerte mientras lo lleves)":`${it.desc} Tienes: ${S.items[it.id]||0}`,disabled:S.gold<it.price||amuletDone,fn:()=>{fx.gold(-it.price);fx.addItem(it.id);if(it.id==="amuleto"){pendingNotes.push(`<span class="fx gold">Amuleto de la suerte en tu mochila. Equípalo ahí para ganar +2 Suerte mientras lo lleves.</span>`);}marketScene();}});});
   ch.unshift({t:"Salir del mercado",fn:townScene});
   renderScene({cap:"Mercado",art:"mercado",title:"Mercado de Piedralta",html:`<p>La tendera, una enana llamada Bruna, golpea el mostrador: <span class="flavor">«Mira, toca, pero paga. El héroe muerto no me sirve de cliente.»</span> Llevas <b>${S.gold} de oro</b>.</p>`,choices:ch});
 }
@@ -928,6 +928,7 @@ function talkNPC(id){
   renderScene({cap:"Taberna",art:"corazon",title:npc.name,html:`<p>${esc(npc.desc)}</p><p>Hoy, ${esc(S.name.split(" ")[0])}, ${line}</p><p class="flavor">Afinidad: ${S.aff[id]}/8${S.aff[id]>=6&&!S.spouse?" · El corazón te late distinto: quizá sea el momento de un anillo.":""}</p>`,choices:ch});
 }
 function propose(id){
+  if(S.worn&&S.worn.anillo){ S.worn.anillo=false; S.stats.CAR=Math.max(1,(S.stats.CAR||10)-2); }
   S.items.anillo--; S.spouse=NPCS[id].name.split(",")[0]; unlock("a5"); fx.fame(2);
   renderScene({cap:"Taberna",art:"corazon",title:"¡Sí, acepto!",
    html:`<p>Te arrodillas en mitad de El Jabalí Dorado, con medio gremio mirando y Elena conteniendo la respiración. <b>${esc(NPCS[id].name)}</b> dice que sí antes de que termines la frase.</p><p>Hay boda en Piedralta: campanas, guiso para todos y una canción nueva que ya nunca dejará de sonar. De todas tus victorias, esta es la única que celebras cada día al despertar.</p>`,
@@ -1659,7 +1660,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.3 · 50 capítulos · v23.3</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.4 · 50 capítulos · v23.4</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -6935,7 +6936,7 @@ try{
     const m=MISSIONS.find(x=>x.id===mid); S.missions[mid]=true;
     fx.gold(m.gold); fx.fame(m.fame);
     if(mid==="m1"&&!S.flags.v231m1){ S.flags.v231m1=true; S.items.anillo=(S.items.anillo||0)+1; pendingNotes.push(`<span class="fx gold">Anselmo te dio el anillo de su abuelo: <b>Anillo de plata</b> guardado en tu mochila.</span>`); }
-    if(mid==="m5"&&!S.flags.v231m5){ S.flags.v231m5=true; S.items.amuleto=(S.items.amuleto||0)+1; if(!S.flags.amuletBought){ S.flags.amuletBought=true; S.stats.SUE+=2; } pendingNotes.push(`<span class="fx gold">Marta te talló un amuleto de madera: <b>Amuleto de la suerte</b> en tu mochila (Suerte +2).</span>`); }
+    if(mid==="m5"&&!S.flags.v231m5){ S.flags.v231m5=true; S.items.amuleto=(S.items.amuleto||0)+1; pendingNotes.push(`<span class="fx gold">Marta te talló un amuleto de madera: <b>Amuleto de la suerte</b> en tu mochila. Equípalo ahí para ganar +2 Suerte mientras lo lleves.</span>`); }
     if(MISSIONS.every(x=>S.missions[x.id])) unlock("a7");
     const st=MISSION_STORY[mid]||{};
     renderScene({cap:"Gremio de aventureros",art:"gremio",title:"Misión cumplida",
@@ -8637,6 +8638,7 @@ window.v14UseItem=function(id){
   else if(id==="incienso"){ S.items.incienso--; S.sanity=Math.min(100,S.sanity+18); playSfx("heal"); toastMsg("Incienso del templo","Cordura +18 ("+S.sanity+"/100)."); }
   else if(id==="elixir_cordura"){ S.items.elixir_cordura--; S.sanity=Math.min(100,S.sanity+40); playSfx("heal"); toastMsg("Elixir de cordura","Cordura +40 ("+S.sanity+"/100)."); }
   else if(id==="olvido"){ S.items.olvido--; S.shadow=Math.max(0,(S.shadow||0)-1); S.sanity=Math.min(100,S.sanity+25); playSfx("heal"); toastMsg("Botella de olvido","Sombra −1 · Cordura +25 ("+S.sanity+"/100)."); }
+  else if(id==="mapa_tesoro"){ S.items.mapa_tesoro--; const g=rnd(80,150); fx.gold(g); playSfx("coin"); toastMsg("Mapa del tesoro","Sigues la X... ¡"+g+" de oro enterrado!"); }
   updateHUD();
   bagSheet();
 };
@@ -8669,7 +8671,7 @@ window.bagSheet=function(){
     if(["flor","anillo","amuleto","mapa_tesoro","bomba","olvido"].includes(id)) return "Objetos";
     return "Botín vendible";
   };
-  const usableIds=["pocion","pocion_m","pocion_x","elixir","racion","guiso","incienso","elixir_cordura","olvido"];
+  const usableIds=["pocion","pocion_m","pocion_x","elixir","racion","guiso","incienso","elixir_cordura","olvido","mapa_tesoro"];
   const cats={};
   Object.keys(S.items||{}).filter(id=>S.items[id]>0).forEach(id=>{
     const c=catOf(id); (cats[c]=cats[c]||[]).push(id);
@@ -8680,7 +8682,7 @@ window.bagSheet=function(){
       <div class="v14-cell">${BAG_ICONS.espada}<b>${esc(weaponObj().name)}</b><small>Arma · daño ${weaponObj().dmg}</small></div>
       <div class="v14-cell">${BAG_ICONS.armadura}<b>${esc(armorObj().name)}</b><small>Armadura · def. +${armorObj().def}</small></div>
     </div>
-    <p class="flavor" style="margin:0 0 6px">Inspiración: ${S.luck} · Ropa: ${esc(outfitNames[S.look.outfit]||S.look.outfit)}</p>`;
+    <p class="flavor" style="margin:0 0 6px">Inspiración: ${S.luck} · Ropa: ${esc(outfitNames[S.look.outfit]||S.look.outfit)}${(S.worn&&S.worn.anillo)?" · Llevas: Anillo de plata (+2 CAR)":""}${(S.worn&&S.worn.amuleto)?" · Amuleto de la suerte (+2 SUE)":""}</p>`;
   if(S.companion||S.flags.egg||S.ally){
     html+=`<div class="v14-cat">Compañero y aliados</div><div class="v14-grid">`;
     if(S.companion) html+=`<div class="v14-cell">${BAG_ICONS.objeto}<b>${esc(S.companion.name)}</b><small>${esc(S.companion.perk)}</small></div>`;
@@ -8693,7 +8695,8 @@ window.bagSheet=function(){
     if(!cats[c]) return;
     html+=`<div class="v14-cat">${c}</div><div class="v14-grid">`+cats[c].map(id=>{
       const canUse=usableIds.includes(id);
-      return `<div class="v14-cell"><span class="v14-qty">×${S.items[id]}</span>${iconOf(id)}<b>${esc(names[id]||id)}</b>${canUse?`<br><button class="mini-btn" onclick="v14UseItem('${id}')">Usar</button>`:""}</div>`;
+      const wear=(id==="anillo"||id==="amuleto")?`<br><button class="mini-btn" onclick="toggleWear('${id}')">${(S.worn&&S.worn[id])?"Quitar":"Equipar"}</button>${(S.worn&&S.worn[id])?`<small>Equipado ✓ ${id==="anillo"?"+2 CAR":"+2 SUE"}</small>`:""}`:"";
+      return `<div class="v14-cell"><span class="v14-qty">×${S.items[id]}</span>${iconOf(id)}<b>${esc(names[id]||id)}</b>${canUse?`<br><button class="mini-btn" onclick="v14UseItem('${id}')">Usar</button>`:""}${wear}</div>`;
     }).join("")+`</div>`;
   });
   if(!Object.keys(cats).length) html+=`<p>No llevas consumibles. El mercado de Piedralta te espera.</p>`;
@@ -11682,7 +11685,7 @@ function grant231(){
   try{
     if(!S||!S.missions) return;
     if(S.missions.m1&&!S.flags.v231m1){ S.flags.v231m1=true; S.items.anillo=(S.items.anillo||0)+1; toastMsg("Anillo recuperado","El anillo del abuelo de Anselmo ya está en tu mochila."); }
-    if(S.missions.m5&&!S.flags.v231m5){ S.flags.v231m5=true; S.items.amuleto=(S.items.amuleto||0)+1; if(!S.flags.amuletBought){ S.flags.amuletBought=true; S.stats.SUE+=2; } toastMsg("Amuleto recuperado","El amuleto de madera de Marta ya está en tu mochila."); }
+    if(S.missions.m5&&!S.flags.v231m5){ S.flags.v231m5=true; S.items.amuleto=(S.items.amuleto||0)+1; toastMsg("Amuleto recuperado","El amuleto de madera de Marta ya está en tu mochila."); }
   }catch(e){}
 }
 try{
@@ -11739,6 +11742,44 @@ try{
   };
 }catch(e){}
 console.log("%c⚔️ Vida de Aventurero — v23.2 activa","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+<script>
+/* ===== v23.4: equipar anillo (+2 CAR) y amuleto (+2 SUE) desde la Mochila ===== */
+(function(){
+"use strict";
+window.toggleWear=function(id){
+  if(!S||!S.items||!(S.items[id]>0)) return;
+  if(!S.worn) S.worn={};
+  const bonus=id==="anillo"?{stat:"CAR",n:2}:id==="amuleto"?{stat:"SUE",n:2}:null;
+  if(!bonus) return;
+  if(S.worn[id]){
+    S.worn[id]=false;
+    S.stats[bonus.stat]=Math.max(1,(S.stats[bonus.stat]||10)-bonus.n);
+    toastMsg("Te lo quitas",(id==="anillo"?"Anillo de plata":"Amuleto de la suerte")+" guardado · "+bonus.stat+" −"+bonus.n+".");
+  }else{
+    S.worn[id]=true;
+    S.stats[bonus.stat]=(S.stats[bonus.stat]||10)+bonus.n;
+    toastMsg("Equipado",(id==="anillo"?"Anillo de plata (+2 CAR)":"Amuleto de la suerte (+2 SUE)")+" · lo llevas puesto.");
+  }
+  try{ if(window.SFX&&SFX.equip) SFX.equip(); else if(window.SFX&&SFX.click) SFX.click(); }catch(e){}
+  updateHUD(); bagSheet();
+};
+function ensureWorn(){
+  try{
+    if(!S) return;
+    if(!S.worn) S.worn={};
+    if(S.flags&&S.flags.amuletBought){
+      delete S.flags.amuletBought;
+      if((S.items.amuleto||0)>0&&!S.worn.amuleto) S.worn.amuleto=true;
+    }
+  }catch(e){}
+}
+try{
+  if(typeof homeScene==="function"){ const _hs234=homeScene; homeScene=function(){ ensureWorn(); _hs234(); }; }
+  if(typeof bagSheet==="function"){ const _bg234=bagSheet; bagSheet=function(){ ensureWorn(); _bg234(); }; }
+}catch(e){}
+console.log("%c💍 Vida de Aventurero — v23.4 activa","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 </body>

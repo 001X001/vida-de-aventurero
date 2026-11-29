@@ -1658,7 +1658,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_SAVEv11_AUTOSAVEv12_FIXv13_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10 + Guardado v11 + Autoguardado v12 + Fix v13</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_SAVEv11_AUTOSAVEv12_FIXv13_MECANICASv14_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10 + Guardado v11 + Autoguardado v12 + Fix v13 + Mecánicas v14</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -6756,6 +6756,337 @@ try{
   };
 }catch(e){}
 console.log("%c✨ Vida de Aventurero — Fix v13 activo","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+
+
+<script>
+/* ===== MECÁNICAS v14 (investigación web aplicada) =====
+   Fuentes: D&D 5e ventaja/desventaja (2d20, te quedas el mayor/menor;
+   inspiración = ventaja), guías de RPG de texto (decisiones con
+   consecuencias, compañeros con personalidad, misiones con cliente
+   que habla antes y después) e inventarios con iconos por categoría
+   (armas, armadura, pociones, comida, botín, oro). */
+(function(){
+"use strict";
+/* ---------- CSS v14 ---------- */
+try{
+  const st=document.createElement("style");
+  st.textContent=".v14-npc{display:flex;gap:10px;align-items:flex-start;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 10px}.v14-npc svg{flex:none}.v14-npc b{font-size:15px}.v14-npc small{display:block;color:var(--ink-soft);font-weight:600}.v14-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.v14-cell{border:1px solid var(--line);border-radius:12px;background:var(--surface2);padding:8px 6px;text-align:center;position:relative}.v14-cell svg{width:38px;height:38px}.v14-cell b{display:block;font-size:12.5px;line-height:1.2}.v14-cell small{display:block;color:var(--ink-soft);font-size:11.5px}.v14-qty{position:absolute;top:4px;right:6px;background:var(--gold);color:#1e140c;border-radius:99px;font-size:11px;font-weight:800;padding:1px 7px}.v14-cat{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin:12px 0 4px}.v14-outfit{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.v14-outfit button{border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 10px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:7px}.v14-outfit button.sel{border-color:var(--gold);box-shadow:0 0 0 2px rgba(217,168,63,.4)}.v14-outfit .sw{width:20px;height:20px;border-radius:50%;border:1.5px solid rgba(0,0,0,.25)}";
+  document.head.appendChild(st);
+}catch(e){}
+function ensureV14(){
+  if(!S) return;
+  if(S.luck===undefined) S.luck=3;               /* Inspiración: puntos para volver a tirar */
+  if(S.streak===undefined) S.streak=0;           /* fallos seguidos */
+  if(!S.look) S.look={skin:"claro",hair:"corto",hairColor:"castano",eyes:"cafe",outfit:"viajero",accessory:"ninguno"};
+  if(!S.flags) S.flags={};
+}
+/* ---------- 1. VESTIMENTA FIJA POR NPC ---------- */
+const NPC_OUTFIT={
+  elena:{color:"#7b4ba8",color2:"#4a2a6e",prenda:"Vestido violeta con bordado dorado y capa de bardo",acc:"Laúd tallado y trenza con cintas violetas",icon:"<circle cx='50' cy='30' r='14' fill='#f2c9a0'/><path d='M36 32 Q50 14 64 32 Q58 24 50 24 Q42 24 36 32Z' fill='#3a2418'/><path d='M38 44 Q50 38 62 44 L68 78 L32 78 Z' fill='#7b4ba8'/><path d='M38 52 L62 52' stroke='#d9a83f' stroke-width='2'/><circle cx='50' cy='60' r='4' fill='#d9a83f'/>"},
+  bruno:{color:"#5a3a22",color2:"#2e1d10",prenda:"Delantal de herrero de cuero, camisa remangada y martillo al cinto",acc:"Guantes quemados y pañuelo rojo al cuello",icon:"<circle cx='50' cy='30' r='14' fill='#d9a066'/><path d='M36 32 Q50 16 64 32 L64 26 Q50 12 36 26Z' fill='#241a14'/><path d='M38 46 L62 46 L66 78 L34 78 Z' fill='#5a3a22'/><path d='M40 46 L60 46 L58 60 L42 60 Z' fill='#3a2418'/><circle cx='50' cy='52' r='3' fill='#d9a83f'/>"},
+  bruna:{color:"#2e7d4f",color2:"#174a2e",prenda:"Delantal verde de tendera con bolsillos llenos de monedas",acc:"Gorro enano y balanza colgando del cinto",icon:"<circle cx='50' cy='30' r='14' fill='#f2c9a0'/><path d='M38 44 Q50 38 62 44 L66 78 L34 78 Z' fill='#2e7d4f'/><circle cx='42' cy='56' r='4' fill='#d9a83f'/><circle cx='58' cy='56' r='4' fill='#d9a83f'/>"},
+  serapio:{color:"#8c2f1b",color2:"#4a1608",prenda:"Túnica carmesí del gremio con sello dorado en el pecho",acc:"Pergamino enrollado y anillo con sello",icon:"<circle cx='50' cy='30' r='14' fill='#d9a066'/><path d='M36 30 Q50 12 64 30 L64 24 Q50 10 36 24Z' fill='#b9b3a8'/><path d='M38 44 Q50 38 62 44 L66 80 L34 80 Z' fill='#8c2f1b'/><circle cx='50' cy='58' r='5' fill='#d9a83f'/>"}
+};
+function npcCard(id){
+  const o=NPC_OUTFIT[id]; if(!o) return "";
+  const nm=(typeof NPCS!=="undefined"&&NPCS[id])?NPCS[id].name:(id==="bruna"?"Bruna, la tendera":id==="serapio"?"Serapio, maestro del gremio":id);
+  return `<div class="v14-npc"><svg viewBox="0 0 100 90" width="72" height="64">${o.icon}</svg><div><b style="color:${o.color}">${esc(nm)}</b><small>${esc(o.prenda)}</small><small>${esc(o.acc)}</small></div></div>`;
+}
+try{
+  if(typeof NPCS!=="undefined"){
+    NPCS.elena.outfit="Vestido violeta con bordado dorado"; NPCS.bruno.outfit="Delantal de herrero de cuero";
+  }
+  const _talk=talkNPC;
+  talkNPC=function(id){
+    _talk(id);
+    try{
+      const body=document.querySelector(".scene-body"); if(!body) return;
+      const h=body.querySelector("h2"); if(h) h.insertAdjacentHTML("afterend", npcCard(id));
+    }catch(e){}
+  };
+}catch(e){}
+/* ---------- 2. SELECTOR DE ROPA DINÁMICO AL CREAR ---------- */
+try{
+  OUTFITS.cazador={name:"Cuero de cazador",c1:"#6b4a2f",c2:"#3d2812"};
+  OUTFITS.cortesano={name:"Traje cortesano",c1:"#2f5d9e",c2:"#1c3a66"};
+  OUTFITS.acero={name:"Acero y tabardo",c1:"#8a94a6",c2:"#4a5260"};
+  if(typeof PAL_OUTFIT!=="undefined"){
+    PAL_OUTFIT.cazador=["#7a5230","#3d2812","#d9a83f"];
+    PAL_OUTFIT.cortesano=["#3a6db0","#1c3a66","#d9a83f"];
+    PAL_OUTFIT.acero=["#9aa4b5","#4a5260","#d9a83f"];
+  }
+}catch(e){}
+function outfitName(k){ return (typeof OUTFITS!=="undefined"&&OUTFITS[k])?OUTFITS[k].name:k; }
+function outfitColor(k){ return (typeof OUTFITS!=="undefined"&&OUTFITS[k])?OUTFITS[k].c1:"#7a5230"; }
+try{
+  const _create=createScreen;
+  createScreen=function(){
+    if(!draft.look) draft.look={skin:"claro",hair:"corto",hairColor:"castano",eyes:"cafe",outfit:"viajero",accessory:"ninguno"};
+    if(!draft.gender) draft.gender="hombre";
+    _create();
+    try{
+      const body=document.querySelector(".scene-body"); if(!body) return;
+      const btn=$("btnStart"); if(!btn) return;
+      const box=document.createElement("div");
+      const outfits=Object.keys(OUTFITS);
+      const byClass={guerrero:["acero","viajero","sombra"],picaro:["sombra","cazador","bosque"],mago:["vino","luz","cortesano"],clerigo:["luz","vino","cortesano"]};
+      const sug=byClass[draft.cls]||outfits.slice(0,3);
+      box.innerHTML=`<div class="step-title">Apariencia y ropa</div><p class="step-sub">Toca una prenda y mírala puesta al instante. La ropa que elijas se ve en las escenas y en combate.</p>
+        <div style="text-align:center;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:8px">${portraitSVG(draft.look,draft.gender,120)}<div><b>${esc(outfitName(draft.look.outfit))}</b> · ${esc(draft.gender==="mujer"?"Mujer":"Hombre")}</div></div>
+        <div class="v14-outfit">${outfits.map(k=>`<button data-outfit="${k}" class="${draft.look.outfit===k?"sel":""}"><span class="sw" style="background:${outfitColor(k)}"></span>${esc(outfitName(k))}${sug.includes(k)?" ★":""}</button>`).join("")}</div>
+        <div class="v14-outfit">
+          <button data-gender="hombre" class="${draft.gender==="hombre"?"sel":""}">Hombre</button>
+          <button data-gender="mujer" class="${draft.gender==="mujer"?"sel":""}">Mujer</button>
+          ${Object.keys(HAIRSTYLES).map(h=>`<button data-hair="${h}" class="${draft.look.hair===h?"sel":""}">${esc(HAIRSTYLES[h])}</button>`).join("")}
+        </div>
+        <p class="step-sub">★ = recomendado para tu clase. Puedes cambiar la ropa después, en tu ficha.</p>`;
+      btn.parentNode.insertBefore(box, btn);
+      box.querySelectorAll("[data-outfit]").forEach(b=>b.addEventListener("click",()=>{ draft.name=($("nameIn")||{}).value||draft.name; draft.look.outfit=b.dataset.outfit; createScreen(); }));
+      box.querySelectorAll("[data-gender]").forEach(b=>b.addEventListener("click",()=>{ draft.name=($("nameIn")||{}).value||draft.name; draft.gender=b.dataset.gender; createScreen(); }));
+      box.querySelectorAll("[data-hair]").forEach(b=>b.addEventListener("click",()=>{ draft.name=($("nameIn")||{}).value||draft.name; draft.look.hair=b.dataset.hair; createScreen(); }));
+      const nb=btn.cloneNode(true); btn.parentNode.replaceChild(nb, btn);
+      nb.addEventListener("click",()=>{
+        draft.name=($("nameIn").value||"").trim();
+        if(!draft.name){ $("nameIn").focus(); $("nameIn").placeholder="¡Necesitas un nombre, héroe!"; return; }
+        S=newState(draft.name,draft.cls,draft.origin);
+        S.look=Object.assign({}, draft.look); S.gender=draft.gender; ensureV14();
+        pendingNotes.push(`<span class="fx gold">Comienza la vida de ${esc(S.name)}, ${CLASSES[S.cls].name.toLowerCase()} de Valdeloma, con su ${esc(outfitName(S.look.outfit).toLowerCase())}.</span>`);
+        go("inicio");
+      });
+    }catch(e){}
+  };
+  /* Cambiar ropa también en la ficha, una vez creada la partida */
+  const _char=charSheet;
+  charSheet=function(){
+    _char(); ensureV14();
+    try{
+      const p=$("sheetPanel"); if(!p||!S) return;
+      if(p.querySelector("#v14ChangeOutfit")) return;
+      const d=document.createElement("div");
+      d.innerHTML=`<div class="v14-cat">Cambiar ropa</div><div class="v14-outfit">${Object.keys(OUTFITS).map(k=>`<button data-o="${k}" class="${S.look.outfit===k?"sel":""}"><span class="sw" style="background:${outfitColor(k)}"></span>${esc(outfitName(k))}</button>`).join("")}</div>`;
+      d.id="v14ChangeOutfit"; p.appendChild(d);
+      d.querySelectorAll("[data-o]").forEach(b=>b.addEventListener("click",()=>{ S.look.outfit=b.dataset.o; charSheet(); }));
+    }catch(e){}
+  };
+}catch(e){}
+/* ---------- 3. MISIONES DEL TABLÓN CON HISTORIA ---------- */
+const MISSION_STORY={
+  m1:{client:"El bodeguero Anselmo",outfit:"Delantal manchado de harina y gorro de lana",intro:"«¡Por fin alguien! Las ratas me comen el grano, me roen las botas y anoche una me miró como si yo fuera el invitado. Te pago 30 de oro si limpias el sótano… y si encuentras mi anillo, te doy propina.»",close:"Anselmo te abraza con olor a pan: «¡El sótano vuelve a ser mío! Toma, y el anillo era de mi abuelo, guárdalo tú.»"},
+  m2:{client:"La viuda Carmen",outfit:"Chal negro y pañuelo de luto, manos de pastora",intro:"«Cada noche bajan los lobos. Mis ovejas son lo único que me queda de mi marido. No te pido que los mates a todos… bueno, sí. Te pido eso.»",close:"Carmen te sirve caldo y te bendice tres veces: «Mis ovejas duermen tranquilas. Tú también, cuando quieras.»"},
+  m3:{client:"Un mercader tembloroso",outfit:"Túnica de viaje rota y bolsa vacía",intro:"«¡Me asaltaron en el camino norte! El bandido se rió de mi espada de madera. Si le pones fin, te pago 65 de oro y te presento en el gremio como es debido.»",close:"El mercader recupera su mercancía y te da un abrazo que huele a especias: «¡El camino norte vuelve a ser seguro gracias a ti!»"},
+  m4:{client:"El sepulturero Tobías",outfit:"Pala al hombro y farol que nunca se apaga",intro:"«Los muertos se levantan de noche y yo ya no tengo edad para discutir con ellos. Devuélvelos a su tumba y te pago 75. Y no les hables: contestan.»",close:"Tobías apaga el farol al amanecer: «Silencio, por fin. El camposanto descansa… y yo también.»"},
+  m5:{client:"La leñadora Marta",outfit:"Hacha al cinto y camisa de cuadros",intro:"«Una araña como una carreta tejió su nido sobre nuestro sendero. Mis leñadores no pasan, y sin leña no hay invierno. 110 de oro si la quitas de en medio.»",close:"Marta te talla un amuleto de madera: «Para que ningún bicho te vuelva a asustar. Bueno… casi ninguno.»"},
+  m6:{client:"El alcalde del valle",outfit:"Cadena de alcalde y capa azul raída",intro:"«El orco desterrado cobra tributo a mis aldeas como si fuera su rey. Nadie se lo discute ya. Tú sí, ¿verdad? 140 de oro y mi gratitud eterna.»",close:"El alcalde proclama tu nombre en la plaza: «¡El valle vuelve a ser libre! Y libre de tributos, que ya es decir.»"},
+  m7:{client:"La arqueóloga Inés",outfit:"Sombrero de exploradora y cuaderno lleno de dibujos",intro:"«La ruina del este despertó a su guardián de piedra. No quiero que lo destruyas por destruir: trae su corazón de piedra y te pago 210. Es historia, no solo roca.»",close:"Inés sostiene el corazón de piedra como un tesoro: «¡Lo conseguiste! Esto cambia todo lo que sabíamos de la ruina.»"},
+  m8:{client:"Serapio, maestro del gremio",outfit:"Túnica carmesí del gremio con sello dorado",intro:"«Un dragón joven hizo su guarida en la cantera. Solo para leyendas, dicen. Tú ya eres casi una. 400 de oro si vuelves… cuando vuelvas, quiero oír la historia entera.»",close:"Serapio se levanta de la mesa y brinda por ti: «¡Cazadragones! El gremio entero cantará tu nombre esta noche.»"}
+};
+function missionIntro(m){
+  ensureV14();
+  const st=MISSION_STORY[m.id]||{client:"El gremio",outfit:"",intro:m.desc,close:"Misión cumplida."};
+  const opts={mission:m.id};
+  const choices=[
+    {t:"Estudiar el terreno antes de entrar",sub:"Tirada de Inteligencia · DC 12: si aciertas, el enemigo pierde 8 PV",fn:()=>{
+      const r=doCheck("INT",12);
+      if(r.ok){ opts.enemyMod={hp:-8}; pendingNotes.push(r.html+`<p><span class="fx good">Encuentras su punto débil: el enemigo empieza herido (−8 PV).</span></p>`); }
+      else pendingNotes.push(r.html+`<p><span class="fx">No ves nada útil. Vas a ciegas, como siempre.</span></p>`);
+      fx.day(1); startCombat(m.enemy,opts);
+    }},
+    {t:"Preguntar por su punto débil",sub:"Tirada de Carisma · DC 12: si aciertas, tu primer ataque tiene ventaja",fn:()=>{
+      const r=doCheck("CAR",12);
+      if(r.ok){ S.flags.advNext=true; pendingNotes.push(r.html+`<p><span class="fx good">${esc(st.client)} te susurra dónde golpear: tu primer ataque tendrá ventaja.</span></p>`); }
+      else pendingNotes.push(r.html+`<p><span class="fx">El cliente se encoge de hombros: «Yo solo pago, héroe.»</span></p>`);
+      fx.day(1); startCombat(m.enemy,opts);
+    }},
+    {t:"Comprar cebo y una trampa · 15 oro",sub:"El enemigo pierde 10 PV · solo si llevas 15 de oro",disabled:S.gold<15,fn:()=>{
+      fx.gold(-15); opts.enemyMod={hp:-10};
+      pendingNotes.push(`<span class="fx gold">Compras cebo y una trampa. El enemigo caerá en ella antes de verte (−10 PV).</span>`);
+      fx.day(1); startCombat(m.enemy,opts);
+    }},
+    {t:"Ir directo, sin rodeos",sub:"Sin preparativos: a pelo, como los valientes",fn:()=>{ fx.day(1); startCombat(m.enemy,opts); }},
+    {t:"Todavía no",fn:guildScene}
+  ];
+  renderScene({cap:"Gremio de aventureros",art:"gremio",title:m.title,
+    html:`${npcCard("serapio")}<p><b>${esc(st.client)}</b> te entrega el encargo en persona:</p><p class="flavor">«${esc(st.intro)}»</p><p>${esc(m.desc)}</p><p class="flavor">Recompensa: ${m.gold} oro · Fama +${m.fame}</p>`,
+    choices:choices});
+}
+try{
+  const _guild=guildScene;
+  guildScene=function(){
+    const ch=MISSIONS.map(m=>{
+      if(S.missions[m.id]) return {t:`[${m.rank}] ${m.title}`,sub:"Completada ✓",disabled:true,fn:()=>{}};
+      return {t:`[${m.rank}] ${m.title}`,sub:`${m.desc} Recompensa: ${m.gold} oro · Fama +${m.fame}`,fn:()=>missionIntro(m)};
+    });
+    ch.push({t:"Salir del gremio",fn:townScene});
+    const done=MISSIONS.filter(m=>S.missions[m.id]).length;
+    renderScene({cap:"Gremio de aventureros",art:"gremio",title:"Tablón de misiones",
+      html:`<p>Misiones completadas: <b>${done}/8</b>. El tablón cruje bajo el peso de los problemas ajenos.</p><p class="flavor">Ahora cada encargo te lo entrega su cliente en persona, con su historia y sus secretos.</p>`,choices:ch});
+  };
+  const _cm=completeMission;
+  completeMission=function(mid){
+    const m=MISSIONS.find(x=>x.id===mid); S.missions[mid]=true;
+    fx.gold(m.gold); fx.fame(m.fame);
+    if(MISSIONS.every(x=>S.missions[x.id])) unlock("a7");
+    const st=MISSION_STORY[mid]||{};
+    renderScene({cap:"Gremio de aventureros",art:"gremio",title:"Misión cumplida",
+      html:`${npcCard("serapio")}<p><b>${esc(st.client||"El gremio")}</b> revisa tu informe y desliza la paga sobre la mesa.</p><p class="flavor">«${esc(st.close||"Cerrada y sellada.")}»</p><p class="flavor">«${esc(m.title)}»: +${m.gold} oro · Fama +${m.fame}</p>`,
+      choices:[{t:"Volver al tablón",fn:guildScene},{t:"Salir a la ciudad",fn:townScene}]});
+  };
+}catch(e){}
+/* ---------- 4. DADO MÁS DIVERTIDO, MENOS AL AZAR ---------- */
+try{
+  const _doCheck=doCheck;
+  doCheck=function(stat,dc,opts){
+    ensureV14(); opts=opts||{};
+    let adv=0;
+    if(opts.advantage) adv=1; else if(opts.disadvantage) adv=-1;
+    else if(S.flags.advNext){ adv=1; delete S.flags.advNext; }
+    else if(S.flags.fumbleNext){ adv=-1; delete S.flags.fumbleNext; }
+    const r1=d20(), r2=d20();
+    let roll=r1, shown=null;
+    if(adv===1){ roll=Math.max(r1,r2); shown=r1+" y "+r2+" → te quedas "+roll+" (ventaja)"; }
+    else if(adv===-1){ roll=Math.min(r1,r2); shown=r1+" y "+r2+" → te quedas "+roll+" (desventaja)"; }
+    let bonus=mod(stat); const extra=[];
+    if(S.flags.bardSong){bonus+=3;extra.push("canción +3");delete S.flags.bardSong;}
+    if(S.flags.bless){bonus+=2;extra.push("bendición +2");S.flags.blessN=(S.flags.blessN||3)-1;if(S.flags.blessN<=0)delete S.flags.bless;}
+    if(S.flags.curse){bonus-=2;extra.push("maldición −2");delete S.flags.curse;}
+    if(S.trait==="erudito"&&stat==="INT"){bonus+=1;extra.push("erudito +1");}
+    if(S.trait==="atleta"&&(stat==="FUE"||stat==="AGI")){bonus+=1;extra.push("atleta +1");}
+    if(S.trait==="negociador"&&stat==="CAR"){bonus+=1;extra.push("negociador +1");}
+    if(S.trait==="suertudo"&&stat==="SUE"){bonus+=1;extra.push("suertudo +1");}
+    if(S.streak>=2){bonus+=2;extra.push("racha de suerte +2");}
+    if(S.weather){
+      if(S.weather.id==="tormenta"&&(stat==="FUE"||stat==="AGI")){bonus-=1;extra.push("tormenta −1");}
+      if(S.weather.id==="niebla"){if(stat==="AGI"){bonus-=1;extra.push("niebla −1");} if(stat==="SUE"){bonus+=1;extra.push("niebla +1");}}
+      if(S.weather.id==="sol"&&stat==="CAR"){bonus+=1;extra.push("buen día +1");}
+    }
+    if(S.sanity!==undefined&&S.sanity<30){bonus-=1;extra.push("mente rota −1");}
+    if(S.hunger!==undefined&&S.hunger<=10){bonus-=1;extra.push("hambre −1");}
+    const total=roll+bonus, ok=total>=dc||roll===20;
+    let note="";
+    if(roll===20){ S.luck=Math.min(5,S.luck+1); note=" ¡20 NATURAL! Crítico: ganas +1 Inspiración (ahora "+S.luck+")."; }
+    if(roll===1){ S.flags.fumbleNext=true; note=" 1 natural: tropiezas de forma memorable… tu próxima tirada tendrá desventaja, pero la historia lo recordará."; }
+    if(ok) S.streak=0; else S.streak=(S.streak||0)+1;
+    const brk=`${shown?shown+" · ":""}${roll} ${bonus>=0?"+":""}${bonus} = ${total} contra DC ${dc} · ${ok?"¡ÉXITO!":"FALLO"}${note}`;
+    const html=`<span class="roll-chip ${ok?"ok":"fail"}"><span class="dice-anim">d20</span> ${STATNAME[stat]}: ${shown?shown+" · ":""}${roll} ${bonus>=0?"+":""}${bonus}${extra.length?" ("+extra.join(", ")+")":""} = ${total} contra DC ${dc} · ${ok?"¡ÉXITO!":"FALLO"}${note}</span>`;
+    showD20(roll,{label:`Tirada de ${STATNAME[stat]}${adv===1?" · ventaja":adv===-1?" · desventaja":""}`,break:brk,holdMs:720,rolls:shown?[r1,r2]:null});
+    if(window.SFX){ if(ok)setTimeout(()=>SFX.heal(),620); else setTimeout(()=>SFX.miss(),620); }
+    return {roll,total,ok,html,advantage:adv};
+  };
+  /* En combate: ventaja, racha y crítico con aturdido */
+  const _pa=playerAttack;
+  playerAttack=function(){
+    ensureV14();
+    let r1=d20(), r2=d20(), roll=r1, shown=null;
+    if(S.flags.advNext){ roll=Math.max(r1,r2); shown=r1+" y "+r2+" → "+roll+" (ventaja)"; delete S.flags.advNext; }
+    let bonus=mod(atkStat())+Math.floor(weaponObj().dmg/3);
+    if(S.streak>=2){ bonus+=2; }
+    const total=roll+bonus;
+    if(roll===1){ S.streak=(S.streak||0)+1; clog(`Tiras un <b>1 natural</b>. Tropiezas de forma espectacular y no das ni al aire. (Tu próxima tirada de habilidad tendrá desventaja, pero ganas +1 Inspiración por el espectáculo.)`); S.luck=Math.min(5,S.luck+1); S.flags.fumbleNext=true; enemyTurn(); if(!C.over)renderCombat(); return; }
+    let dmg=weaponObj().dmg+Math.max(0,mod(atkStat()))+rnd(0,3);
+    let crit=roll===20; if(crit)dmg*=2;
+    if(total>=C.e.def||crit){
+      if(crit){ S.luck=Math.min(5,S.luck+1); S.flags.advNext=true; }
+      S.streak=0;
+      playerHit(dmg,`Atacas (${shown||roll} +${bonus} = ${total} contra defensa ${C.e.def}) e impactas${crit?" ¡CRÍTICO! El enemigo queda aturdido: tu siguiente ataque tiene ventaja. +1 Inspiración":""}: <b>${dmg} de daño</b>.`);
+    } else {
+      S.streak=(S.streak||0)+1;
+      clog(`Atacas (${shown||roll} +${bonus} = ${total} contra defensa ${C.e.def}) y fallas por un palmo.${S.streak>=2?" Llevas "+S.streak+" fallos seguidos: tu próxima tirada lleva +2 de racha de suerte.":""}`);
+      enemyTurn(); if(!C.over)renderCombat();
+    }
+  };
+  /* Botón "Tirada con suerte" en combate: gastar 1 Inspiración = ventaja en el próximo ataque */
+  const _rc=renderCombat;
+  renderCombat=function(){
+    _rc(); ensureV14();
+    try{
+      const host=document.querySelector(".scene-body"); if(!host||!C) return;
+      const grid=host.querySelector(".combat-grid"); if(!grid) return;
+      const b=document.createElement("button"); b.className="choice";
+      b.innerHTML=`<b>🍀 Tirada con suerte</b><small>Gasta 1 Inspiración (${S.luck} tienes) · tu próximo ataque tira 2 dados y se queda el mejor</small>`;
+      b.disabled=!(S.luck>0)||!!S.flags.advNext;
+      b.addEventListener("click",()=>{ S.luck--; S.flags.advNext=true; toastMsg("Inspiración gastada","Tu próximo ataque tiene ventaja: tiras 2 dados."); renderCombat(); });
+      grid.appendChild(b);
+      const hud=document.createElement("p"); hud.className="flavor";
+      hud.textContent=`Inspiración: ${S.luck} · Racha de fallos: ${S.streak||0}${(S.streak||0)>=2?" · tu próxima tirada lleva +2":""}`;
+      host.appendChild(hud);
+    }catch(e){}
+  };
+  /* showD20: mostrar los dos dados cuando hay ventaja/desventaja */
+  const _sd=showD20;
+  showD20=function(roll,opts){
+    opts=opts||{};
+    if(opts.rolls) opts.break=(opts.break||"")+"  [dados: "+opts.rolls.join(" y ")+"]";
+    return _sd(roll,opts);
+  };
+}catch(e){}
+/* ---------- 5. MOCHILA ILUSTRATIVA CON ICONOS ---------- */
+const V14_ICONS={
+  oro:"<svg viewBox='0 0 24 24' fill='none' stroke='#d9a83f' stroke-width='1.8'><circle cx='12' cy='12' r='8' fill='#d9a83f'/><circle cx='12' cy='12' r='4.5' fill='none' stroke='#7a5230'/><path d='M12 9.5v5M9.8 11h4.4' stroke='#7a5230'/></svg>",
+  espada:"<svg viewBox='0 0 24 24' fill='none' stroke='#dce3ec' stroke-width='1.8'><path d='M5 19L17.5 6.5M14 3l7 7-3.5 1L14 7.5 14 3zM5 19l-2 2'/></svg>",
+  armadura:"<svg viewBox='0 0 24 24' fill='none' stroke='#8a94a6' stroke-width='1.8'><path d='M12 3l7 2.5V11c0 5-3 8-7 10-4-2-7-5-7-10V5.5L12 3z'/></svg>",
+  pocion:"<svg viewBox='0 0 24 24' fill='none' stroke='#c8552f' stroke-width='1.8'><path d='M10 3h4M11 3v5l-4 6a4 4 0 0 0 3.5 6h3a4 4 0 0 0 3.5-6l-4-6V3'/><path d='M8 14h8' stroke='#e07a9a'/></svg>",
+  pocion_m:"<svg viewBox='0 0 24 24' fill='none' stroke='#a03d1c' stroke-width='1.8'><path d='M10 3h4M11 3v5l-4 6a4 4 0 0 0 3.5 6h3a4 4 0 0 0 3.5-6l-4-6V3'/><path d='M8 14h8' stroke='#ffb838'/></svg>",
+  elixir:"<svg viewBox='0 0 24 24' fill='none' stroke='#4f96e8' stroke-width='1.8'><path d='M10 3h4M11 3v5l-4 6a4 4 0 0 0 3.5 6h3a4 4 0 0 0 3.5-6l-4-6V3'/><path d='M8 14h8' stroke='#7fb2d9'/></svg>",
+  flor:"<svg viewBox='0 0 24 24' fill='none' stroke='#e07a9a' stroke-width='1.8'><circle cx='12' cy='8' r='3'/><circle cx='8' cy='12' r='3'/><circle cx='16' cy='12' r='3'/><circle cx='12' cy='12' r='2.5' fill='#d9a83f'/><path d='M12 15v6' stroke='#2e7d4f'/></svg>",
+  anillo:"<svg viewBox='0 0 24 24' fill='none' stroke='#d9a83f' stroke-width='1.8'><circle cx='12' cy='14' r='6'/><path d='M12 8l2-3 2 3-2 1z' fill='#7fb2d9'/></svg>",
+  amuleto:"<svg viewBox='0 0 24 24' fill='none' stroke='#d9a83f' stroke-width='1.8'><circle cx='12' cy='13' r='5' fill='#7fb2d9'/><path d='M8 5l4 3 4-3'/></svg>",
+  comida:"<svg viewBox='0 0 24 24' fill='none' stroke='#c8552f' stroke-width='1.8'><path d='M4 12a8 8 0 0 0 16 0H4z'/><path d='M9 12V6M15 12V6' stroke='#7a5230'/></svg>",
+  objeto:"<svg viewBox='0 0 24 24' fill='none' stroke='#a5761f' stroke-width='1.8'><path d='M6 8h12l-1 13H7L6 8z'/><path d='M9 8V6a3 3 0 0 1 6 0v2'/></svg>"
+};
+window.v14UseItem=function(id){
+  ensureV14();
+  if(id==="pocion_x"&&S.items.pocion_x>0){ S.items.pocion_x--; S.hp=Math.min(maxHP(),S.hp+80); if(window.SFX)SFX.heal(); toastMsg("Poción suprema","+80 PV."); bagSheet(); return; }
+  useItem(id); bagSheet();
+};
+function v14ItemIcon(id){
+  if(id==="pocion"||id==="pocion_x") return V14_ICONS.pocion;
+  if(id==="pocion_m") return V14_ICONS.pocion_m;
+  if(id==="elixir") return V14_ICONS.elixir;
+  if(id==="flor") return V14_ICONS.flor;
+  if(id==="anillo") return V14_ICONS.anillo;
+  if(id==="amuleto") return V14_ICONS.amuleto;
+  if(id==="pastel"||id==="racion"||id==="pan") return V14_ICONS.comida;
+  if(id==="bomba"||id==="mapa_tesoro") return V14_ICONS.objeto;
+  return V14_ICONS.objeto;
+}
+function v14ItemCat(id){
+  if(["pocion","pocion_m","pocion_x","elixir"].includes(id)) return "Pociones";
+  if(["pastel","racion","pan"].includes(id)) return "Comida";
+  if(["flor","anillo","amuleto"].includes(id)) return "Objetos";
+  return "Botín";
+}
+try{
+  const _bag=bagSheet;
+  bagSheet=function(){
+    ensureV14();
+    const names={pocion:"Poción de vida (+18 PV)",pocion_m:"Poción mayor (+40 PV)",pocion_x:"Poción suprema (+80 PV)",elixir:"Elixir de maná (+12 PM)",flor:"Ramo de flores",anillo:"Anillo de plata",amuleto:"Amuleto de la suerte",bomba:"Bomba alquímica",pastel:"Pastel de miel",mapa_tesoro:"Mapa de un tesoro"};
+    const cats={};
+    Object.keys(S.items).filter(id=>S.items[id]>0).forEach(id=>{
+      const c=v14ItemCat(id); (cats[c]=cats[c]||[]).push(id);
+    });
+    const order=["Pociones","Comida","Objetos","Botín"];
+    let html=`<h3>🎒 Mochila</h3>
+      <div class="v14-grid">
+        <div class="v14-cell">${V14_ICONS.oro}<b>Oro</b><small>${S.gold} monedas</small></div>
+        <div class="v14-cell">${V14_ICONS.espada}<b>${esc(weaponObj().name)}</b><small>Arma · daño ${weaponObj().dmg}</small></div>
+        <div class="v14-cell">${V14_ICONS.armadura}<b>${esc(armorObj().name)}</b><small>Armadura · def. +${armorObj().def}</small></div>
+      </div>
+      <p class="flavor" style="margin:0 0 6px">Inspiración: ${S.luck} 🍀 · Ropa: ${esc(outfitName(S.look.outfit))}</p>`;
+    order.forEach(c=>{
+      if(!cats[c]) return;
+      html+=`<div class="v14-cat">${c}</div><div class="v14-grid">`+cats[c].map(id=>{
+        const usable=["pocion","pocion_m","elixir","pocion_x"].includes(id);
+        return `<div class="v14-cell"><span class="v14-qty">×${S.items[id]}</span>${v14ItemIcon(id)}<b>${esc(names[id]||id)}</b>${usable?`<br><button class="mini-btn" onclick="v14UseItem('${id}')">Usar</button>`:""}</div>`;
+      }).join("")+`</div>`;
+    });
+    if(!Object.keys(cats).length) html+=`<p>No llevas consumibles. El mercado de Piedralta te espera.</p>`;
+    html+=`<button class="big-btn ghost" onclick="closeSheet()">Cerrar</button>`;
+    openSheet(html);
+  };
+}catch(e){}
+console.log("%c🎲 Vida de Aventurero — Mecánicas v14 activas: NPCs con ropa, ropa dinámica, misiones con historia, dado con ventaja/racha/inspiración, mochila con iconos","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 

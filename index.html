@@ -1658,7 +1658,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:12px;font-weight:700;color:var(--ink-soft)">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:12px;font-weight:700;color:var(--ink-soft)">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_SAVEv11_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10 + Guardado v11</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -6540,6 +6540,132 @@ try{
   };
 }catch(e){}
 console.log("%c✨ Vida de Aventurero — Mix v10 activo: un protagonista, música inmediata","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+
+
+<script>
+/* ===== GUARDADO v11: partidas que sí se quedan + carpeta de guardado =====
+   Problema: las ranuras vivían solo en memoria de la pestaña, al cerrar o al
+   actualizar se perdía todo. Ahora: (1) ranuras 1-3 guardadas en localStorage del
+   teléfono, sobreviven a cerrar y a actualizar. (2) Al guardar se genera también
+   el archivo .json. (3) Carpeta de guardado: en PC/Chrome se puede elegir una
+   carpeta con showDirectoryPicker y guardar/cargar directo ahí; en el cel el
+   navegador no deja elegir carpeta, así que baja a Descargas y se carga eligiendo
+   el archivo. (4) El cargador acepta partidas viejas v1/v2 y futuras. */
+(function(){
+"use strict";
+const LS_SLOTS="vida-aventurero-slots-v1", LS_FOLDER="vida-aventurero-save-folder-name";
+// Cargar ranuras persistentes al arrancar
+try{
+  const raw=localStorage.getItem(LS_SLOTS);
+  if(raw){ const d=JSON.parse(raw); if(d) SLOTS=d; }
+}catch(e){}
+function persistSlots(){ try{ localStorage.setItem(LS_SLOTS, JSON.stringify(SLOTS)); }catch(e){} }
+// Guardar en ranura ahora persiste
+const _saveToSlot=saveToSlot;
+saveToSlot=function(n){ SLOTS[n]=serializeSave(); persistSlots(); try{ SFX.coin(); }catch(e){} toastMsg("Partida guardada","Ranura "+n+": "+slotInfo(n)+" · ya queda guardada en el teléfono."); try{ saveSheet(); }catch(e){} };
+// Guardar: texto nuevo en la hoja
+const _saveSheet=saveSheet;
+saveSheet=function(){
+  _saveSheet();
+  try{
+    const panel=document.getElementById("sheetPanel"); if(!panel) return;
+    const note=panel.querySelector(".flavor");
+    if(note) note.textContent="Las ranuras ya se quedan guardadas en el teléfono, aunque cierres o actualices. Para pasarla a otro cel, descárgala como archivo.";
+    const btns=panel.querySelectorAll("button.big-btn");
+    // Añadir botón de guardar en carpeta si el navegador lo permite
+    if(window.showDirectoryPicker && !panel.querySelector("#btnSaveFolder")){
+      const b=document.createElement("button"); b.className="big-btn ghost"; b.id="btnSaveFolder";
+      b.textContent="Guardar en mi carpeta";
+      b.onclick=()=>{ saveToFolder(); };
+      panel.insertBefore(b, panel.querySelector("button.big-btn.ghost"));
+    }
+  }catch(e){}
+};
+// Cargar: añadir botón de cargar desde carpeta
+const _loadSheet=loadSheet;
+loadSheet=function(){
+  _loadSheet();
+  try{
+    const panel=document.getElementById("sheetPanel"); if(!panel) return;
+    if(window.showDirectoryPicker && !panel.querySelector("#btnLoadFolder")){
+      const b=document.createElement("button"); b.className="big-btn ghost"; b.id="btnLoadFolder";
+      b.textContent="Cargar desde mi carpeta";
+      b.onclick=()=>{ loadFromFolder(); };
+      panel.insertBefore(b, panel.querySelector("button.big-btn.ghost"));
+    }
+  }catch(e){}
+};
+// --- IndexedDB para guardar el handle de la carpeta ---
+function idb(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open("vida-aventurero",1);
+    r.onupgradeneeded=()=>{ r.result.createObjectStore("handles"); };
+    r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);
+  });
+}
+async function idbPut(k,v){ const db=await idb(); return new Promise((res,rej)=>{ const tx=db.transaction("handles","readwrite"); tx.objectStore("handles").put(v,k); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); }
+async function idbGet(k){ const db=await idb(); return new Promise((res,rej)=>{ const tx=db.transaction("handles","readonly"); const q=tx.objectStore("handles").get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }
+async function chooseSaveFolder(){
+  if(!window.showDirectoryPicker){ toastMsg("En este cel no se puede elegir carpeta","El navegador del teléfono no deja elegir carpeta: el archivo baja a Descargas, y para cargar elige el archivo desde ahí."); return null; }
+  try{
+    const dir=await window.showDirectoryPicker({mode:"readwrite"});
+    await idbPut("saveDir", dir);
+    try{ localStorage.setItem(LS_FOLDER, dir.name); }catch(e){}
+    toastMsg("Carpeta elegida","Carpeta: "+dir.name+". Ahí se va a guardar y de ahí se va a cargar.");
+    return dir;
+  }catch(e){ return null; }
+}
+async function getSaveDir(){
+  try{ const dir=await idbGet("saveDir"); if(!dir) return null;
+    try{ const p=await dir.queryPermission({mode:"readwrite"}); if(p!=="granted"){ const q=await dir.requestPermission({mode:"readwrite"}); if(q!=="granted") return null; } }catch(e){}
+    return dir;
+  }catch(e){ return null; }
+}
+async function saveToFolder(){
+  if(!S){ toastMsg("Sin partida","Crea un aventurero antes de guardar."); return; }
+  let dir=await getSaveDir(); if(!dir) dir=await chooseSaveFolder(); if(!dir) return;
+  try{
+    const fh=await dir.getFileHandle("vida-de-aventurero-save.json",{create:true});
+    const w=await fh.createWritable(); await w.write(serializeSave()); await w.close();
+    toastMsg("Guardado en tu carpeta","vida-de-aventurero-save.json en "+(dir.name||"tu carpeta")+".");
+  }catch(e){ toastMsg("No se pudo guardar en la carpeta", String(e&&e.message||e)); }
+}
+async function loadFromFolder(){
+  let dir=await getSaveDir(); if(!dir) dir=await chooseSaveFolder(); if(!dir) return;
+  try{
+    const fh=await dir.getFileHandle("vida-de-aventurero-save.json",{create:false});
+    const f=await fh.getFile(); const txt=await f.text();
+    applySave(txt);
+  }catch(e){ toastMsg("No hay partida en esa carpeta","Guarda primero en esa carpeta, o elige otra."); }
+}
+// Exponer para botones
+window.chooseSaveFolder=chooseSaveFolder; window.saveToFolder=saveToFolder; window.loadFromFolder=loadFromFolder;
+// Carpeta en Ajustes, hasta abajo, junto a la versión
+try{
+  const _ss=settingsSheet;
+  settingsSheet=function(){
+    _ss();
+    try{
+      const panel=document.getElementById("sheetPanel"); if(!panel) return;
+      if(panel.querySelector("#saveFolderBox")) return;
+      const name=(()=>{ try{ return localStorage.getItem(LS_FOLDER)||"Sin carpeta"; }catch(e){ return "Sin carpeta"; } })();
+      const box=document.createElement("div"); box.id="saveFolderBox"; box.className="update-box";
+      box.innerHTML="<b>Carpeta de guardado</b><small id='saveFolderName'>Carpeta actual: "+name+". En PC puedes elegirla; en el cel el navegador no deja elegir carpeta, el archivo baja a Descargas.</small>";
+      const b1=document.createElement("button"); b1.className="big-btn ghost"; b1.textContent="Elegir carpeta de guardado";
+      b1.onclick=async()=>{ const d=await chooseSaveFolder(); if(d){ const el=document.getElementById("saveFolderName"); if(el) el.textContent="Carpeta actual: "+d.name+"."; } };
+      const b2=document.createElement("button"); b2.className="big-btn ghost"; b2.textContent="Guardar partida en mi carpeta";
+      b2.onclick=()=>{ saveToFolder(); };
+      const b3=document.createElement("button"); b3.className="big-btn ghost"; b3.textContent="Cargar partida desde mi carpeta";
+      b3.onclick=()=>{ loadFromFolder(); };
+      box.appendChild(b1); box.appendChild(b2); box.appendChild(b3);
+      const listo=panel.querySelector("button.big-btn[onclick*='closeSheet']");
+      panel.insertBefore(box, listo);
+    }catch(e){}
+  };
+}catch(e){}
+console.log("%c💾 Vida de Aventurero — Guardado v11 activo","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 

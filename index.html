@@ -1658,7 +1658,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:12px;font-weight:700;color:var(--ink-soft)">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_SAVEv11_AUTOSAVEv12_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10 + Guardado v11 + Autoguardado v12</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_SAVEv11_AUTOSAVEv12_FIXv13_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10 + Guardado v11 + Autoguardado v12 + Fix v13</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -6729,6 +6729,33 @@ try{
 }catch(e){}
 window.__autoSaveNow=doAutoSave;
 console.log("%c💾 Vida de Aventurero — Autoguardado v12 activo","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+
+
+<script>
+/* ===== FIX v13: carpeta en cel y versión cortada =====
+   Lo de la captura es normal: al tocar "Elegir carpeta" en el cel sale ese aviso
+   porque el navegador del teléfono no deja elegir carpeta. Para que no confunda,
+   en el cel se esconden esos 3 botones y queda solo el aviso corto, y la versión
+   ya se parte en varias líneas para que no se corte a la derecha. */
+(function(){
+"use strict";
+try{
+  const _ss=settingsSheet;
+  settingsSheet=function(){
+    _ss();
+    try{
+      const box=document.getElementById("saveFolderBox"); if(!box) return;
+      if(!window.showDirectoryPicker){
+        box.querySelectorAll("button").forEach(b=>{ b.style.display="none"; });
+        const n=document.getElementById("saveFolderName");
+        if(n) n.textContent="En este cel no se puede elegir carpeta: usa Descargar partida en Guardar, y Subir archivo en Cargar. El archivo baja a Descargas.";
+      }
+    }catch(e){}
+  };
+}catch(e){}
+console.log("%c✨ Vida de Aventurero — Fix v13 activo","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 

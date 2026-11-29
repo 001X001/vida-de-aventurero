@@ -716,7 +716,7 @@ function go(nodeId){
       pendingNotes.push(r.html);
       go(r.ok?c.ok:c.fail); return;
     }
-    if(c.combat){startCombat(c.combat,{winNode:c.win,loseNode:c.lose,enemyMod:c.enemyMod,healFirst:c.healFirst});return;}
+    if(c.combat){startCombat(c.combat,{winNode:c.win,loseNode:c.lose,enemyMod:(c.peaceFlag?(S.flags&&S.flags[c.peaceFlag]?c.enemyMod:null):c.enemyMod),healFirst:c.healFirst});return;}
     if(c.act){c.act(S,go,fx);return;}
   }}));
   renderScene({cap:n.cap,art:n.art,title:typeof n.title==="function"?n.title(S):n.title,html:n.text(S),choices});
@@ -919,7 +919,8 @@ function talkNPC(id){
   };
   const line=pickOne(lines[id]);
   const ch=[
-   {t:"Regalarle un ramo de flores",sub:`Afinidad +2 · tienes ${S.items.flor||0}`,disabled:!(S.items.flor>0),fn:()=>{S.items.flor--;S.aff[id]=Math.min(8,S.aff[id]+2);pendingNotes.push(`<span class="fx good">El ramo hace su magia silenciosa. Afinidad con ${esc(npc.name)}: ${S.aff[id]}/8.</span>`);tavernScene();}}
+   {t:"Regalarle un ramo de flores",sub:`Afinidad +2 · tienes ${S.items.flor||0}`,disabled:!(S.items.flor>0),fn:()=>{S.items.flor--;S.aff[id]=Math.min(8,S.aff[id]+2);pendingNotes.push(`<span class="fx good">El ramo hace su magia silenciosa. Afinidad con ${esc(npc.name)}: ${S.aff[id]}/8.</span>`);tavernScene();}},
+   {t:"Compartir un pastel de miel",sub:`Afinidad +2 · tienes ${S.items.pastel||0}`,disabled:!(S.items.pastel>0),fn:()=>{S.items.pastel--;S.aff[id]=Math.min(8,S.aff[id]+2);pendingNotes.push(`<span class="fx good">Compartís el pastel entre risas, con miel hasta en los dedos. Afinidad con ${esc(npc.name)}: ${S.aff[id]}/8.</span>`);tavernScene();}}
   ];
   if(!S.spouse&&S.aff[id]>=6)ch.push({t:"Pedir su mano",sub:"Necesitas un Anillo de plata en la mochila",disabled:!(S.items.anillo>0),primary:true,fn:()=>propose(id)});
   if(!S.spouse&&S.aff[id]>=6&&!(S.items.anillo>0))ch.push({t:"Pedir su mano",sub:"Te falta el Anillo de plata (mercado, 150 oro)",disabled:true,fn:()=>{}});
@@ -1513,6 +1514,7 @@ function portScene(){
     {t:"Pescar en el muelle",sub:"Tirada de Suerte · pasa medio día",fn:()=>{const r=doCheck("SUE",10);pendingNotes.push(r.html);S.flags.fish++;if(S.flags.fish>=5)unlock("b3");if(r.ok){const g=rnd(10,35);fx.gold(g);pendingNotes.push(`<span class="fx gold">¡Pica uno enorme! Lo vendes en la lonja por ${g} de oro.</span>`);}else pendingNotes.push(`<span class="fx">Pesca de hoy: una bota, un alga y mucha filosofía.</span>`);portScene();}},
     {t:"Buscar trabajo en los barcos",sub:"Gana oro y XP · pasa 1 día",fn:()=>workDone(45,18,"Cargas cajas, izas velas y aprendes nudos imposibles.")},
     {t:"Contemplar el mar",sub:"Recuperas PM y el ánimo",fn:()=>{fx.mp(999);pendingNotes.push(`<span class="fx good">El mar te ordena la cabeza. PM al completo.</span>`);portScene();}},
+    {t:"Vender una bomba alquímica a un coleccionista",sub:`Tienes ${S.items.bomba||0} · pagan 95–110 oro`,disabled:!(S.items.bomba>0),fn:()=>{S.items.bomba--;const g=rnd(95,110);fx.gold(g);pendingNotes.push(`<span class="fx gold">Un coleccionista del puerto te paga ${g} de oro por la bomba, casi sin regatear. «Artefactos así ya no se fabrican», suspira.</span>`);portScene();}},
     {t:"Volver a Piedralta",sub:"Pasa 1 día",fn:()=>{fx.day(1);townScene();}}
    ]});
 }
@@ -1658,7 +1660,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v21 · 50 capítulos · v21</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v22 · 50 capítulos · v22</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -2327,7 +2329,7 @@ WEAPONS.forEach(w=>{ if(!w.cat)w.cat=WCAT[w.id]||"espada"; if(!w.rarity)w.rarity
 const WCATDESC={espada:"Equilibrada: +2 de daño seguro en cada golpe.",hacha:"Críticos salvajes: +50% en crítico.",arco:"25% de segunda flecha. Tira con Agilidad.",daga:"Veneno frecuente. Tira con Agilidad.",baston:"Recupera PM al golpear. Tira con Inteligencia.",maza:"30% de aturdir: el enemigo pierde su turno.",lanza:"+4 de daño en la primera ronda. Tira con Fuerza."};
 function weaponCat(){ const w=weaponObj(); return w?(w.cat||"espada"):"espada"; }
 const _atkStatOrig=atkStat;
-atkStat=function(){ const c=weaponCat(); if(c==="arco"||c==="daga")return "AGI"; if(c==="baston")return "INT"; if(c==="espada"||c==="hacha"||c==="maza"||c==="lanza")return "FUE"; return _atkStatOrig(); };
+atkStat=function(){ const w=weaponObj(); if(w&&w.id==="puños")return _atkStatOrig(); const c=weaponCat(); if(c==="arco"||c==="daga")return "AGI"; if(c==="baston")return "INT"; if(c==="espada"||c==="hacha"||c==="maza"||c==="lanza")return "FUE"; return _atkStatOrig(); };
 const _addRep2=addRep;
 addRep=function(k,n){ _addRep2(k,n); if(S&&S.rep[k]>=60)unlock("c12"); };
 function chapterDone(flag,achId){ ensureSys(); S.flags[flag]=true; if(S.sanity<30)unlock("c10"); if(achId)unlock(achId); }
@@ -3987,13 +3989,16 @@ function mkCh(def){
   const k=def.k, done=k+"done", ach="d"+def.n, nodes={};
   nodes[k+"_1"]={cap:def.cap,art:def.art,title:def.title,text:def.intro,choices:def.choices};
   if(def.paz)nodes[k+"_paz"]={cap:def.cap,art:def.paz.art||def.art,title:def.paz.title,text:def.paz.text,choices:def.paz.choices};
-  if(def.combat){
-    nodes[k+"_2"]={cap:def.cap,art:def.combat.art||def.art,title:def.combat.title,text:def.combat.text,choices:[{t:def.combat.btn||"¡A luchar!",sub:"Combate",combat:def.combat.enemy,win:k+"_3",lose:k+"_derrota",enemyMod:def.combat.mod||null}]};
-    nodes[k+"_derrota"]={cap:def.cap,art:"luna",title:def.derrotaTitle||"El camino te devuelve",text:def.derrotaText||(()=>`<p>Despiertas donde el valle guarda a los tercos: vivo, magullado y con la lección aprendida a golpes. Lo que te derribó sigue ahí. Tú también.</p>`),choices:[{t:"Volver a intentarlo",act:(S,go)=>go(k+"_2")}]};
-  } else if(def.event2){
+  if(def.event2){
     nodes[k+"_2"]={cap:def.cap,art:def.event2.art||def.art,title:def.event2.title,text:def.event2.text,choices:def.event2.choices};
+  } else if(def.combat){
+    nodes[k+"_2"]={cap:def.cap,art:def.combat.art||def.art,title:def.combat.title,text:def.combat.text,choices:[{t:def.combat.btn||"¡A luchar!",sub:"Combate",combat:def.combat.enemy,win:k+"_3",lose:k+"_derrota",enemyMod:def.combat.mod||null,peaceFlag:def.paz?k+"peace":null}]};
   }
-  nodes[k+"_3"]={cap:def.cap,art:def.closeArt||def.art,title:def.closeTitle,text:def.closeText,choices:def.closings.map(c=>({t:c.t,sub:c.sub,act:(S,go,fx)=>{ const r=c.fx?c.fx(S,fx):null; if(r)fx.note(r); if(def.collect)collectV4(def.collect.id,def.collect.name); chDoneV4(done,ach); go(c.to||null); }}))};
+  if(def.combat){
+    nodes[k+"_derrota"]={cap:def.cap,art:"luna",title:def.derrotaTitle||"El camino te devuelve",text:def.derrotaText||(()=>`<p>Despiertas donde el valle guarda a los tercos: vivo, magullado y con la lección aprendida a golpes. Lo que te derribó sigue ahí. Tú también.</p>`),choices:[{t:"Volver a intentarlo",act:(S,go)=>go(k+"_2")}]};
+  }
+  const anyCollect=def.closings.some(cc=>cc.collect);
+  nodes[k+"_3"]={cap:def.cap,art:def.closeArt||def.art,title:def.closeTitle,text:def.closeText,choices:def.closings.map(c=>({t:c.t,sub:c.sub,act:(S,go,fx)=>{ const r=c.fx?c.fx(S,fx):null; if(r)fx.note(r); if(def.collect&&(!anyCollect||c.collect))collectV4(def.collect.id,def.collect.name); chDoneV4(done,ach); go(c.to||null); }}))};
   Object.assign(STORY,nodes);
 }
 /* ================= ACTO IV · EL MUNDO MÁS ALLÁ DEL VALLE ================= */
@@ -6290,6 +6295,7 @@ renderScene=function(o){
 };
 
 console.log("%c✨ Vida de Aventurero — Motor visual v7 activo","color:#a5761f;font-weight:bold;font-size:13px");
+window.enemyIllustration=enemyIllustration;
 })();
 </script>
 
@@ -6787,11 +6793,12 @@ const NPC_OUTFIT={
   elena:{color:"#7b4ba8",color2:"#4a2a6e",prenda:"Vestido violeta con bordado dorado y capa de bardo",acc:"Laúd tallado y trenza con cintas violetas",icon:"<circle cx='50' cy='30' r='14' fill='#f2c9a0'/><path d='M36 32 Q50 14 64 32 Q58 24 50 24 Q42 24 36 32Z' fill='#3a2418'/><path d='M38 44 Q50 38 62 44 L68 78 L32 78 Z' fill='#7b4ba8'/><path d='M38 52 L62 52' stroke='#d9a83f' stroke-width='2'/><circle cx='50' cy='60' r='4' fill='#d9a83f'/>"},
   bruno:{color:"#5a3a22",color2:"#2e1d10",prenda:"Delantal de herrero de cuero, camisa remangada y martillo al cinto",acc:"Guantes quemados y pañuelo rojo al cuello",icon:"<circle cx='50' cy='30' r='14' fill='#d9a066'/><path d='M36 32 Q50 16 64 32 L64 26 Q50 12 36 26Z' fill='#241a14'/><path d='M38 46 L62 46 L66 78 L34 78 Z' fill='#5a3a22'/><path d='M40 46 L60 46 L58 60 L42 60 Z' fill='#3a2418'/><circle cx='50' cy='52' r='3' fill='#d9a83f'/>"},
   bruna:{color:"#2e7d4f",color2:"#174a2e",prenda:"Delantal verde de tendera con bolsillos llenos de monedas",acc:"Gorro enano y balanza colgando del cinto",icon:"<circle cx='50' cy='30' r='14' fill='#f2c9a0'/><path d='M38 44 Q50 38 62 44 L66 78 L34 78 Z' fill='#2e7d4f'/><circle cx='42' cy='56' r='4' fill='#d9a83f'/><circle cx='58' cy='56' r='4' fill='#d9a83f'/>"},
-  serapio:{color:"#8c2f1b",color2:"#4a1608",prenda:"Túnica carmesí del gremio con sello dorado en el pecho",acc:"Pergamino enrollado y anillo con sello",icon:"<circle cx='50' cy='30' r='14' fill='#d9a066'/><path d='M36 30 Q50 12 64 30 L64 24 Q50 10 36 24Z' fill='#b9b3a8'/><path d='M38 44 Q50 38 62 44 L66 80 L34 80 Z' fill='#8c2f1b'/><circle cx='50' cy='58' r='5' fill='#d9a83f'/>"}
+  serapio:{color:"#8c2f1b",color2:"#4a1608",prenda:"Túnica carmesí del gremio con sello dorado en el pecho",acc:"Pergamino enrollado y anillo con sello",icon:"<circle cx='50' cy='30' r='14' fill='#d9a066'/><path d='M36 30 Q50 12 64 30 L64 24 Q50 10 36 24Z' fill='#b9b3a8'/><path d='M38 44 Q50 38 62 44 L66 80 L34 80 Z' fill='#8c2f1b'/><circle cx='50' cy='58' r='5' fill='#d9a83f'/>"},
+  roco:{color:"#4f5866",color2:"#2c313c",prenda:"Armadura de placas veterana y espada de práctica",acc:"Parche en el ojo y voz de sargento",icon:"<circle cx='50' cy='30' r='14' fill='#d9a066'/><path d='M38 44 Q50 38 62 44 L66 80 L34 80 Z' fill='#4f5866'/><circle cx='50' cy='58' r='5' fill='#d9a83f'/>"}
 };
 function npcCard(id){
   const o=NPC_OUTFIT[id]; if(!o) return "";
-  const nm=(typeof NPCS!=="undefined"&&NPCS[id])?NPCS[id].name:(id==="bruna"?"Bruna, la tendera":id==="serapio"?"Serapio, maestro del gremio":id);
+  const nm=(typeof NPCS!=="undefined"&&NPCS[id])?NPCS[id].name:(id==="bruna"?"Bruna, la tendera":id==="serapio"?"Serapio, maestro del gremio":id==="roco"?"Roco, maestro interino del gremio":id);
   return `<div class="v14-npc"><svg viewBox="0 0 100 90" width="72" height="64">${o.icon}</svg><div><b style="color:${o.color}">${esc(nm)}</b><small>${esc(o.prenda)}</small><small>${esc(o.acc)}</small></div></div>`;
 }
 try{
@@ -6908,7 +6915,7 @@ function missionIntro(m){
     {t:"Todavía no",fn:guildScene}
   ];
   renderScene({cap:"Gremio de aventureros",art:"gremio",title:m.title,
-    html:`${npcCard("serapio")}<p><b>${esc(st.client)}</b> te entrega el encargo en persona:</p><p class="flavor">«${esc(st.intro)}»</p><p>${esc(m.desc)}</p><p class="flavor">Recompensa: ${m.gold} oro · Fama +${m.fame}</p>`,
+    html:`${npcCard((S&&S.flags&&(S.flags.serapioTraitor||S.flags.ch6done))?"roco":"serapio")}<p><b>${esc(st.client)}</b> te entrega el encargo en persona:</p><p class="flavor">«${esc(st.intro)}»</p><p>${esc(m.desc)}</p><p class="flavor">Recompensa: ${m.gold} oro · Fama +${m.fame}</p>`,
     choices:choices});
 }
 try{
@@ -6930,7 +6937,7 @@ try{
     if(MISSIONS.every(x=>S.missions[x.id])) unlock("a7");
     const st=MISSION_STORY[mid]||{};
     renderScene({cap:"Gremio de aventureros",art:"gremio",title:"Misión cumplida",
-      html:`${npcCard("serapio")}<p><b>${esc(st.client||"El gremio")}</b> revisa tu informe y desliza la paga sobre la mesa.</p><p class="flavor">«${esc(st.close||"Cerrada y sellada.")}»</p><p class="flavor">«${esc(m.title)}»: +${m.gold} oro · Fama +${m.fame}</p>`,
+      html:`${npcCard((S&&S.flags&&(S.flags.serapioTraitor||S.flags.ch6done))?"roco":"serapio")}<p><b>${esc(st.client||"El gremio")}</b> revisa tu informe y desliza la paga sobre la mesa.</p><p class="flavor">«${esc(st.close||"Cerrada y sellada.")}»</p><p class="flavor">«${esc(m.title)}»: +${m.gold} oro · Fama +${m.fame}</p>`,
       choices:[{t:"Volver al tablón",fn:guildScene},{t:"Salir a la ciudad",fn:townScene}]});
   };
 }catch(e){}
@@ -8627,6 +8634,7 @@ window.v14UseItem=function(id){
   else if(id==="guiso"){ S.items.guiso--; S.hunger=Math.min(100,S.hunger+80); S.sanity=Math.min(100,S.sanity+4); playSfx("heal"); toastMsg("Guiso portátil","Hambre +80 · Cordura +4."); }
   else if(id==="incienso"){ S.items.incienso--; S.sanity=Math.min(100,S.sanity+18); playSfx("heal"); toastMsg("Incienso del templo","Cordura +18 ("+S.sanity+"/100)."); }
   else if(id==="elixir_cordura"){ S.items.elixir_cordura--; S.sanity=Math.min(100,S.sanity+40); playSfx("heal"); toastMsg("Elixir de cordura","Cordura +40 ("+S.sanity+"/100)."); }
+  else if(id==="olvido"){ S.items.olvido--; S.shadow=Math.max(0,(S.shadow||0)-1); S.sanity=Math.min(100,S.sanity+25); playSfx("heal"); toastMsg("Botella de olvido","Sombra −1 · Cordura +25 ("+S.sanity+"/100)."); }
   updateHUD();
   bagSheet();
 };
@@ -8659,7 +8667,7 @@ window.bagSheet=function(){
     if(["flor","anillo","amuleto","mapa_tesoro","bomba","olvido"].includes(id)) return "Objetos";
     return "Botín vendible";
   };
-  const usableIds=["pocion","pocion_m","pocion_x","elixir","racion","guiso","incienso","elixir_cordura"];
+  const usableIds=["pocion","pocion_m","pocion_x","elixir","racion","guiso","incienso","elixir_cordura","olvido"];
   const cats={};
   Object.keys(S.items||{}).filter(id=>S.items[id]>0).forEach(id=>{
     const c=catOf(id); (cats[c]=cats[c]||[]).push(id);
@@ -9096,7 +9104,7 @@ function curDiff(){ return (typeof SET!=="undefined"&&SET.diff)?SET.diff:"normal
 const V20_SKINS={claro:["#f6d3b0","#d9a273","Claro"],oliva:["#dfaa74","#b57c48","Oliva"],moreno:["#b47548","#86502b","Moreno"],oscuro:["#7a4c2d","#523019","Oscuro"]};
 const V20_HAIR={negro:["#2a201b","#16100d","Negro"],castano:["#6b4428","#452a16","Castaño"],rubio:["#e5b84b","#b38422","Rubio"],rojo:["#b84922","#802c10","Rojo"],gris:["#c9c4b9","#8e887c","Gris"],azabache:["#1a202c","#0b0e14","Azabache"]};
 const V20_HAIRSTYLES={corto:"Corto",largo:"Largo",coleta:"Coleta",rizado:"Rizado",mono:"Moño",rapado:"Rapado"};
-const V20_EYES={cafe:["#4d2d16","Café"],verde:["#2f8a57","Verde"],azul:["#3169b0","Azul"],gris:["#6d7c85","Gris"],ambar:["#c7841e","Ámbar"]};
+const V20_EYES={cafe:["#4d2d16","Café"],verde:["#2f8a57","Verde"],azul:["#3169b0","Azul"],gris:["#6d7c85","Gris"],ambar:["#c7841e","Ámbar"],rojo:["#a83226","Rojo"]};
 const V20_OUTFITS={
   viajero:["#8a5c36","#5c3b1e","Ropa de viajero"],
   bosque:["#427532","#274a1e","Verde del bosque"],
@@ -9893,7 +9901,7 @@ if(typeof appStatusText==="function"){
 const V20_SKINS={claro:["#f6d3b0","#d9a273","Claro"],oliva:["#dfaa74","#b57c48","Oliva"],moreno:["#b47548","#86502b","Moreno"],oscuro:["#7a4c2d","#523019","Oscuro"]};
 const V20_HAIR={negro:["#2a201b","#16100d","Negro"],castano:["#6b4428","#452a16","Castaño"],rubio:["#e5b84b","#b38422","Rubio"],rojo:["#b84922","#802c10","Rojo"],gris:["#c9c4b9","#8e887c","Gris"],azabache:["#1a202c","#0b0e14","Azabache"]};
 const V20_HAIRSTYLES={corto:"Corto",largo:"Largo",coleta:"Coleta",rizado:"Rizado",mono:"Moño",rapado:"Rapado"};
-const V20_EYES={cafe:["#4d2d16","Café"],verde:["#2f8a57","Verde"],azul:["#3169b0","Azul"],gris:["#6d7c85","Gris"],ambar:["#c7841e","Ámbar"]};
+const V20_EYES={cafe:["#4d2d16","Café"],verde:["#2f8a57","Verde"],azul:["#3169b0","Azul"],gris:["#6d7c85","Gris"],ambar:["#c7841e","Ámbar"],rojo:["#a83226","Rojo"]};
 const V20_OUTFITS={
   viajero:["#8a5c36","#5c3b1e","Ropa de viajero"],
   bosque:["#427532","#274a1e","Verde del bosque"],
@@ -10208,8 +10216,8 @@ renderScene=function(o){
 
 /* ---------- 3. BESTIARIO Y CÓDICE DE PERSONAJES + CHARLA CON COMPAÑERO ---------- */
 function bestiaryArtSVG(id){
-  /* Reutilizar sprite del combate v7/v21 si está en el DOM o fallback temático limpio */
   if(V21_NPCS[id]) return drawNPCSVG(id);
+  if(typeof window!=="undefined"&&typeof window.enemyIllustration==="function"&&typeof ENEMIES!=="undefined"&&ENEMIES[id]){ try{ return window.enemyIllustration(id); }catch(e){} }
   const e=ENEMIES[id]||{art:"espada"};
   const map={
     rata:`<svg viewBox="0 0 116 110"><ellipse cx="62" cy="72" rx="28" ry="20" fill="#7c7066" stroke="#1e140c" stroke-width="2"/><ellipse cx="44" cy="46" rx="9" ry="12" fill="#63584f" stroke="#1e140c" stroke-width="2"/><path d="M16 68 Q30 48 54 56 Q60 76 44 84 Q20 82 16 68 Z" fill="#8c7f74" stroke="#1e140c" stroke-width="2"/><circle cx="34" cy="63" r="3.5" fill="#ff3b3b"/></svg>`,
@@ -10949,6 +10957,35 @@ window.tryFlee=async function(){
 };
 
 console.log("%c🌟 Vida de Aventurero — v21 activa: NPCs en escenario, Bestiario, Audio cálido, Creador fijo y Combate equilibrado","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+<script>
+/* ===== v22: Correcciones de la revisión de Gemini (solo bugs, sin limpieza) ===== */
+(function(){
+"use strict";
+/* Marcas de historia: traición de Serapio y paso por _paz (ventaja de combate) */
+try{
+  const _go22=go;
+  go=function(id){
+    try{
+      if(typeof S!=="undefined"&&S&&id){
+        if(!S.flags) S.flags={};
+        if(id==="verdad") S.flags.serapioTraitor=true;
+        if(typeof id==="string"&&id.slice(-4)==="_paz") S.flags[id.slice(0,-4)+"peace"]=true;
+      }
+    }catch(e){}
+    return _go22(id);
+  };
+}catch(e){}
+/* Ajustes persistentes: música, sonido, volúmenes, animaciones, letras y dificultad */
+try{
+  if(typeof SET!=="undefined"){
+    try{ const sv=JSON.parse(localStorage.getItem("vida-aventurero-set-v1")||"null"); if(sv&&typeof sv==="object") Object.assign(SET,sv); }catch(e){}
+    const _as22=applySettings;
+    applySettings=function(){ _as22(); try{ localStorage.setItem("vida-aventurero-set-v1",JSON.stringify(SET)); }catch(e){} };
+  }
+}catch(e){}
+console.log("%c🛠️ Vida de Aventurero — v22 activa (bugs de revisión corregidos)","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 </body>

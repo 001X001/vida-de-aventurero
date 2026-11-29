@@ -1658,7 +1658,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_SAVEv11_AUTOSAVEv12_FIXv13_MECANICASv14_DADOv15_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10 + Guardado v11 + Autoguardado v12 + Fix v13 + Mecánicas v14 + Dado v15</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_SAVEv11_AUTOSAVEv12_FIXv13_MECANICASv14_DADOv15_DADOv16_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10 + Guardado v11 + Autoguardado v12 + Fix v13 + Mecánicas v14 + Dado v15 + Dado v16</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -7131,6 +7131,64 @@ try{
   };
 }catch(e){}
 console.log("%c🎲 Vida de Aventurero — Dado v15 activo","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+
+
+<script>
+/* ===== DADO v16: ataque rehecho sobre la versión v7 que sí mostraba el dado =====
+   La v14/v15 reemplazaron el ataque por una versión propia que usaba playerHit/
+   enemyTurn viejos y, en la práctica, no se veía el dado. Esta v16 vuelve a la
+   base v7 (la que sí mostraba el dado, con strikeFoeV7 y enemyTurnV7) y le
+   integra lo de la v14: ventaja (2 dados), racha +2, crítico con +1 Inspiración
+   y ventaja siguiente, pifia con +1 Inspiración. El dado ahora se queda
+   1.2 s en pantalla para que no se pueda pasar por alto. */
+(function(){
+"use strict";
+try{
+  playerAttack=async function(){
+    if(!C||C.busy||C.over) return;
+    C.busy=true; renderCombat();
+    try{ if(typeof S!=="undefined"&&S){ if(S.luck===undefined)S.luck=3; if(S.streak===undefined)S.streak=0; if(!S.flags)S.flags={}; } }catch(e){}
+    const stat=atkStat(), w=weaponObj(), cat=w.cat||"espada";
+    let r1=d20(), r2=d20(), roll=r1, shown=null;
+    if(S.flags.advNext){ roll=Math.max(r1,r2); shown=r1+" y "+r2+" → "+roll+" (ventaja)"; delete S.flags.advNext; }
+    let bonus=mod(stat)+Math.floor(w.dmg/3);
+    if((S.streak||0)>=2){ bonus+=2; }
+    if(roll===1&&S.trait==="suertudo"&&S.flags.rerollDay!==S.day){ S.flags.rerollDay=S.day; roll=d20(); }
+    const total=roll+bonus, crit=roll===20, fumble=roll===1;
+    const hit=!fumble&&(total>=C.e.def||crit);
+    await showD20(roll,{label:"Tu ataque con "+w.name+(shown?" · ventaja":""),break:(shown?shown+" · ":"")+roll+" +"+bonus+" = "+total+" contra Defensa "+C.e.def+" · "+(crit?"¡CRÍTICO!":fumble?"1 natural…":hit?"¡Impacta!":"Falla"),holdMs:1200,rolls:shown?[r1,r2]:null});
+    setLastUI(roll,"Tu ataque: "+roll+" +"+bonus+" = "+total+" vs Defensa "+C.e.def+" · "+(crit?"¡CRÍTICO!":hit?"impacta":"falla"),hit,crit);
+    const h=heroF(), f=foeF();
+    if(h&&cat!=="arco"){ h.classList.add("windup-h"); await wait(100); h.classList.remove("windup-h"); h.classList.add("lunge-h"); }
+    else if(h){ h.classList.add("windup-h"); await wait(120); h.classList.remove("windup-h"); }
+    await wait(140);
+    if(fumble){
+      S.streak=(S.streak||0)+1; S.luck=Math.min(5,(S.luck||0)+1); S.flags.fumbleNext=true;
+      pushLog("Tiras un <b>1 natural</b>. Tropiezas de forma espectacular y no das ni al aire. +1 Inspiración por el espectáculo.");
+      if(f)floatDmg(f,"¡Pifia!","miss");
+      if(window.SFX)SFX.miss();
+      await wait(320); if(h)h.classList.remove("lunge-h");
+    } else if(hit){
+      if(crit){ S.luck=Math.min(5,(S.luck||0)+1); S.flags.advNext=true; }
+      S.streak=0;
+      let dmg=w.dmg+Math.max(0,mod(stat))+rnd(0,3); if(crit)dmg*=2;
+      const dead=await strikeFoeV7(dmg,"Atacas ("+roll+") e impactas"+(crit?" ¡CRÍTICO!":"")+": <b>"+dmg+" de daño</b>.",crit,cat==="arco"?"arco":"slash");
+      if(h)h.classList.remove("lunge-h");
+      if(dead){ C.busy=false; return; }
+    } else {
+      S.streak=(S.streak||0)+1;
+      if(f){ f.classList.remove("dodging"); void f.offsetWidth; f.classList.add("dodging"); floatDmg(f,"¡Falla!","miss"); }
+      pushLog("Atacas ("+roll+" contra defensa "+C.e.def+") y fallas por un palmo."+((S.streak||0)>=2?" Llevas "+S.streak+" fallos seguidos: tu próxima tirada lleva +2 de racha de suerte.":""));
+      if(window.SFX)SFX.miss();
+      await wait(320); if(h)h.classList.remove("lunge-h");
+    }
+    await enemyTurnV7();
+    C.busy=false; if(C&&!C.over)renderCombat();
+  };
+}catch(e){ console.error("Dado v16:", e); }
+console.log("%c🎲 Vida de Aventurero — Dado v16 activo","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 

@@ -1658,7 +1658,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_SAVEv11_AUTOSAVEv12_FIXv13_MECANICASv14_DADOv15_DADOv16_DADOv17_DADOv18_DADOv18_1_DADOv18_2_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10 + Guardado v11 + Autoguardado v12 + Fix v13 + Mecánicas v14 + Dado v15 + Dado v16 + Dado v17 + Dado v18 + Dado v18.1 + Dado v18.2</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_SAVEv11_AUTOSAVEv12_FIXv13_MECANICASv14_DADOv15_DADOv16_DADOv17_DADOv18_DADOv18_1_DADOv18_2_DADOv19_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10 + Guardado v11 + Autoguardado v12 + Fix v13 + Mecánicas v14 + Dado v15 + Dado v16 + Dado v17 + Dado v18 + Dado v18.1 + Dado v18.2 + Dado v19</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -8723,6 +8723,323 @@ renderScene=function(o){
 };
 
 console.log("%c✨ Vida de Aventurero — v18.2 integral activa (Audio v8, Zonas v10, Ranuras v11, Mochila, Reputación y Dado +0.5s)","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+<script>
+/* ===== DADO v19: daño según el dado (10 = natural, 20 = doble, 1 = ataque perdido) =====
+   Regla de X (2026-11-29): el daño base se multiplica por dado/10.
+   10 = 100% (natural), 11-19 = 110%-190%, 20 = 200% (doble, crítico),
+   2-9 = 20%-90% (reducido), 1 = pifia, ataque perdido.
+   La defensa sigue aplicando igual que antes: solo impacta si dado+bono >= defensa. */
+(function(){
+"use strict";
+const wait19=ms=>new Promise(r=>setTimeout(r,(typeof SET!=="undefined"&&!SET.anim)?Math.min(ms,40):ms));
+function playSfx19(name){ try{ if(typeof SFX!=="undefined"&&SFX&&typeof SFX[name]==="function") SFX[name](); }catch(e){} }
+function stage19(){return document.getElementById("arenaStage");}
+function hero19(){return document.getElementById("fHero");}
+function foe19(){return document.getElementById("fFoe");}
+function pushLog19(t){
+  if(!C)return;
+  C.log.push(t); if(C.log.length>14)C.log.shift();
+  const el=document.querySelector(".clog");
+  if(el){ el.innerHTML=C.log.map(l=>`<p>${l}</p>`).join(""); el.scrollTop=el.scrollHeight; }
+}
+function setLast19(roll,txt,ok,crit){
+  if(!C)return;
+  C.lastRoll=roll; C.lastTxt=txt; C.lastOk=ok; C.lastCrit=crit; C.lastHtml="1";
+  const dl=document.getElementById("diceLastHost");
+  if(dl) dl.innerHTML=`<div class="dice-last ${ok?"ok":"fail"} ${crit?"crit":""}"><span class="d20mini">${roll}</span><span>${esc(txt)}</span></div>`;
+}
+function syncBars19(){
+  if(!C)return;
+  const ep=Math.max(0,C.e.hp/C.e.maxhp*100)+"%", hp=Math.max(0,S.hp/maxHP()*100)+"%";
+  const eb=$("eBarFill"), et=$("eBarTxt"), ff=$("fFoeBar"), fft=$("fFoeTrail"), fh=$("fHeroBar"), fht=$("fHeroTrail");
+  if(eb)eb.style.width=ep;
+  if(et)et.textContent=`PV enemigo ${Math.max(0,C.e.hp)}/${C.e.maxhp}`;
+  if(ff)ff.style.width=ep; if(fft)fft.style.width=ep;
+  if(fh)fh.style.width=hp; if(fht)fht.style.width=hp;
+  updateHUD();
+}
+function floatDmg19(el,txt,cls){
+  if(!el)return;
+  const s=document.createElement("span");
+  s.className="float-num "+(cls||"dmg");
+  s.textContent=txt;
+  s.style.left=(34+Math.random()*24)+"%"; s.style.top="4px";
+  el.appendChild(s); setTimeout(()=>s.remove(),1100);
+}
+function fx19(kind,toFoe,color){
+  const st=stage19(); if(!st||(typeof SET!=="undefined"&&!SET.anim))return;
+  let fl=st.querySelector(".fx-layer");
+  if(!fl){ fl=document.createElement("div"); fl.className="fx-layer"; st.appendChild(fl); }
+  const d=document.createElement("div");
+  if(kind==="arco"){
+    d.className="fx-arrow";
+    d.innerHTML=`<svg viewBox="0 0 52 14"><line x1="2" y1="7" x2="42" y2="7" stroke="#e9d193" stroke-width="2.5"/><polygon points="40,2 51,7 40,12" fill="#fff"/></svg>`;
+    fl.appendChild(d); setTimeout(()=>d.remove(),420);
+  } else if(kind==="magic"){
+    d.className="fx-bolt";
+    fl.appendChild(d); setTimeout(()=>d.remove(),420);
+  } else if(kind==="holy"){
+    d.className="fx-holy";
+    fl.appendChild(d); setTimeout(()=>d.remove(),650);
+  } else if(kind==="shock"){
+    d.className="fx-shockwave"; d.style.left="78%"; d.style.top="52%";
+    fl.appendChild(d); setTimeout(()=>d.remove(),520);
+  } else {
+    d.className="fx-slash "+(toFoe?"to-foe":"to-hero");
+    d.innerHTML=`<svg viewBox="0 0 110 90"><path d="M12 72 Q58 8 98 22" fill="none" stroke="${color||"#fff5c0"}" stroke-width="7" stroke-linecap="round"/><path d="M20 78 Q62 20 96 34" fill="none" stroke="#ff9d42" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg>`;
+    fl.appendChild(d); setTimeout(()=>d.remove(),420);
+  }
+}
+function impactJuice19(crit){
+  const st=stage19(); if(!st||(typeof SET!=="undefined"&&!SET.anim))return;
+  if(crit){ st.classList.add("crit-flash"); setTimeout(()=>st.classList.remove("crit-flash"),520); }
+  st.classList.add("hit-stop");
+  setTimeout(()=>{
+    st.classList.remove("hit-stop");
+    st.classList.remove("arena-shake"); void st.offsetWidth; st.classList.add("arena-shake");
+    setTimeout(()=>st.classList.remove("arena-shake"),360);
+  },90);
+}
+
+async function strikeFoe19(dmg,txt,crit,fxKind){
+  const w=weaponObj(), cat=w.cat||"espada", rar=w.rarity||"comun";
+  let bDmg=0, extra="";
+  if(cat==="espada") bDmg+=2;
+  if(cat==="lanza"&&(C.round||1)===1){ bDmg+=4; extra=" Tu lanza aprovecha el alcance."; }
+  if(cat==="hacha"&&crit){ bDmg+=Math.floor(dmg*.5); extra=" El hacha hace el crítico devastador."; }
+  if(cat==="daga"&&Math.random()<.5){ bDmg+=rnd(2,4); extra=" La daga envenena la herida."; }
+  if(cat==="arco"&&Math.random()<.25){ bDmg+=Math.floor(dmg*.4); extra=" ¡Segunda flecha por sorpresa!"; }
+  if(rar==="raro") bDmg+=2;
+  if(rar==="epico") bDmg+=4;
+  if(rar==="legendario"){ bDmg+=7; S.hp=Math.min(maxHP(),S.hp+2); extra+=" El arma legendaria te devuelve 2 PV."; }
+  if(cat==="baston") S.mp=Math.min(maxMP(),S.mp+2);
+  if(cat==="maza"&&Math.random()<.3){ C.stunned=true; extra+=" ¡Aturdes al enemigo!"; }
+  if(bDmg>0){ dmg+=bDmg; txt+=` <span class="fx gold">(+${bDmg} por tu ${esc(w.name)})</span>`; }
+  if(extra) txt+=extra;
+
+  C.e.hp-=dmg; pushLog19(txt); syncBars19();
+  const f=foe19();
+  if(fxKind==="arco"){ fx19("arco",true); await wait19(200); }
+  else if(fxKind==="magic"){ fx19("magic",true); await wait19(240); }
+  else if(fxKind==="holy"){ fx19("holy",true); }
+  else { fx19("slash",true,crit?"#ffe66d":"#fff5c0"); }
+
+  if(f){ f.classList.remove("got-hit"); void f.offsetWidth; f.classList.add("got-hit"); floatDmg19(f,(crit?"¡CRÍT! ":"−")+dmg,crit?"crit":"dmg"); }
+  if(crit) fx19("shock");
+  impactJuice19(crit); playSfx19(crit?"crit":"hit");
+  await wait19(380);
+
+  if(C.e.hp>0&&S.companion&&S.companion.kind==="fire"){
+    const fd=rnd(2,5); C.e.hp-=fd; pushLog19(`<b>${esc(S.companion.name)}</b> escupe fuego: ${fd} de daño extra.`);
+    syncBars19(); if(f)floatDmg19(f,"−"+fd,"dmg"); await wait19(260);
+  }
+  if(C.e.hp>0&&S.ally){
+    const ad=rnd(3,6); C.e.hp-=ad; pushLog19(`<b>${esc(S.ally.name)}</b> apoya el ataque: ${ad} de daño.`);
+    syncBars19(); if(f)floatDmg19(f,"−"+ad,"dmg"); await wait19(260);
+  }
+  if(C.e.hp<=0){
+    if(f)f.classList.add("dead");
+    await wait19(580);
+    winCombat(); return true;
+  }
+  return false;
+}
+
+async function enemyTurn19(){
+  if(!C||C.over)return;
+  const e=C.e;
+  if(C.stunned){
+    C.stunned=false;
+    pushLog19(`<b>${esc(e.name)}</b> está aturdido y pierde su turno.`);
+    floatDmg19(foe19(),"¡Aturdido!","miss");
+    await wait19(420); C.round=(C.round||1)+1; return;
+  }
+  let need=11+armorObj().def+mod("AGI");
+  if(S.companion&&S.companion.kind==="dodge") need+=2;
+  const eroll=d20(), ebonus=Math.floor(e.atk*0.6), etotal=eroll+ebonus, hit=eroll!==1&&(etotal>=need||eroll===20);
+
+  await window.showD20(eroll,{skin:"enemy",label:`Ataque de ${e.name}`,break:`${eroll} + ${ebonus} = ${etotal} contra tu defensa ${need} · ${hit?"Te alcanza":"Falla"}`,holdMs:1250});
+  setLast19(eroll,`Enemigo: ${eroll} + ${ebonus} = ${etotal} vs tu defensa ${need} · ${hit?"te golpea":"falla"}`,!hit,false);
+
+  const f=foe19(), h=hero19();
+  if(f){ f.classList.add("windup-f"); await wait19(110); f.classList.remove("windup-f"); f.classList.add("lunge-f"); }
+  await wait19(150);
+
+  if(hit){
+    const base=Math.max(1,e.atk+rnd(0,3)-armorObj().def);
+    const dmg=Math.max(1,Math.round(base*eroll/10));
+    S.hp-=dmg;
+    fx19("slash",false,"#ff8a6b");
+    pushLog19(`<b>${esc(e.name)}</b> te golpea (${eroll}): <span class="fx bad">−${dmg} PV</span>${eroll!==10?` <span class="fx gold">(dado ${eroll} = ${eroll*10}%)</span>`:""}.`);
+    if(h){ h.classList.remove("got-hit"); void h.offsetWidth; h.classList.add("got-hit"); floatDmg19(h,"−"+dmg,"hurt"); }
+    impactJuice19(false); playSfx19("hit"); syncBars19();
+    await wait19(340); if(f)f.classList.remove("lunge-f");
+    if(S.hp<=0){ loseCombat(); return; }
+  } else {
+    if(h){ h.classList.remove("dodging"); void h.offsetWidth; h.classList.add("dodging"); floatDmg19(h,"¡Esquiva!","miss"); }
+    pushLog19(`<b>${esc(e.name)}</b> ataca (${eroll}) y lo esquivas por un palmo.`);
+    playSfx19("miss");
+    await wait19(320); if(f)f.classList.remove("lunge-f");
+  }
+  C.round=(C.round||1)+1;
+}
+
+window.playerAttack=async function(){
+  if(!C||C.over||C.busy)return;
+  C.busy=true;
+  document.querySelectorAll(".combat-grid button").forEach(b=>b.disabled=true);
+  try{
+    if(S.luck===undefined)S.luck=3;
+    if(S.streak===undefined)S.streak=0;
+    if(!S.flags)S.flags={};
+    const stat=atkStat(), w=weaponObj(), cat=w.cat||"espada";
+    let r1=d20(), r2=d20(), roll=r1, shown=null;
+    if(S.flags.advNext){ roll=Math.max(r1,r2); shown=r1+" y "+r2+" → "+roll+" (ventaja)"; delete S.flags.advNext; }
+    let rerolled=false;
+    if(roll===1&&S.trait==="suertudo"&&S.flags.rerollDay!==S.day){ S.flags.rerollDay=S.day; rerolled=true; roll=d20(); }
+
+    let bonus=mod(stat)+Math.floor(w.dmg/3);
+    if((S.streak||0)>=2) bonus+=2;
+    const total=roll+bonus, crit=roll===20, fumble=roll===1;
+    const hit=!fumble&&(total>=C.e.def||crit);
+
+    await window.showD20(roll,{
+      label:`Tu ataque con ${w.name}${shown?" · ventaja":rerolled?" · ¡Suerte repitió el 1!":""}`,
+      break:`${shown?shown+" · ":""}${roll} ${bonus>=0?"+":""}${bonus} = ${total} contra Defensa ${C.e.def} · ${crit?"¡CRÍTICO!":fumble?"1 natural…":hit?"¡Impacta!":"Falla"}`,
+      holdMs:1400,
+      rolls:shown?[r1,r2]:null
+    });
+    setLast19(roll,`Tu ataque: ${roll} ${bonus>=0?"+":""}${bonus} = ${total} vs Defensa ${C.e.def} · ${crit?"¡CRÍTICO!":hit?"impacta":"falla"}`,hit,crit);
+
+    const h=hero19(), f=foe19();
+    if(h&&cat!=="arco"){ h.classList.add("windup-h"); await wait19(100); h.classList.remove("windup-h"); h.classList.add("lunge-h"); }
+    else if(h){ h.classList.add("windup-h"); await wait19(110); h.classList.remove("windup-h"); }
+    await wait19(130);
+
+    if(fumble){
+      S.streak=(S.streak||0)+1; S.luck=Math.min(5,S.luck+1); S.flags.fumbleNext=true;
+      pushLog19("Tiras un <b>1 natural</b>. Tropiezas de forma espectacular y no das ni al aire. +1 Inspiración.");
+      if(f) floatDmg19(f,"¡Pifia!","miss");
+      playSfx19("miss");
+      await wait19(300); if(h)h.classList.remove("lunge-h");
+    } else if(hit){
+      if(crit){ S.luck=Math.min(5,S.luck+1); S.flags.advNext=true; }
+      S.streak=0;
+      const base=w.dmg+Math.max(0,mod(stat))+rnd(0,3);
+      const dmg=Math.max(1,Math.round(base*roll/10));
+      const dead=await strikeFoe19(dmg,`Atacas (${roll}) e impactas${crit?" ¡CRÍTICO!":""}: <b>${dmg} de daño</b>${roll!==10?` <span class="fx gold">(dado ${roll} = ${roll*10}%)</span>`:""}.`,crit,cat==="arco"?"arco":"slash");
+      if(h) h.classList.remove("lunge-h");
+      if(dead) return;
+    } else {
+      S.streak=(S.streak||0)+1;
+      if(f){ f.classList.remove("dodging"); void f.offsetWidth; f.classList.add("dodging"); floatDmg19(f,"¡Falla!","miss"); }
+      pushLog19(`Atacas (${roll} contra defensa ${C.e.def}) y fallas por un palmo.${S.streak>=2?" Llevas "+S.streak+" fallos: +2 en tu próxima tirada.":""}`);
+      playSfx19("miss");
+      await wait19(300); if(h)h.classList.remove("lunge-h");
+    }
+
+    await enemyTurn19();
+  }catch(err){
+    console.error("Combate v19:",err);
+    pushLog19("El combate se reacomodó solo.");
+  }finally{
+    if(C) C.busy=false;
+    if(C&&!C.over) renderCombat();
+  }
+};
+
+window.useSkill=async function(){
+  if(!C||C.over||C.busy)return;
+  const cost=(S.cls==="mago"||S.cls==="clerigo")?5:4;
+  if(S.mp<cost)return;
+  C.busy=true;
+  document.querySelectorAll(".combat-grid button").forEach(b=>b.disabled=true);
+  try{
+    S.mp-=cost; updateHUD();
+    const roll=d20();
+    await window.showD20(roll,{skin:"skill",label:`Canalizas: ${CLASSES[S.cls].skill}`,break:`d20 = ${roll} · ¡habilidad desatada!`,holdMs:1200});
+    setLast19(roll,`${CLASSES[S.cls].skill}: d20 = ${roll}`,true,roll===20);
+
+    const h=hero19();
+    if(h){ h.classList.add("casting"); setTimeout(()=>h.classList.remove("casting"),560); }
+    playSfx19("magic");
+    await wait19(190);
+
+    let dead=false;
+    if(S.cls==="guerrero"){
+      if(h)h.classList.add("lunge-h");
+      const dmg=Math.floor(weaponObj().dmg*1.8)+Math.max(0,mod("FUE"))+rnd(1,4);
+      dead=await strikeFoe19(dmg,`<b>Golpe brutal:</b> descargas todo tu peso… ¡<b>${dmg} de daño</b>!`,roll===20,"slash");
+      if(h)h.classList.remove("lunge-h");
+    } else if(S.cls==="picaro"){
+      if(h)h.classList.add("lunge-h");
+      const dmg=weaponObj().dmg+Math.max(0,mod("AGI"))+rnd(3,7);
+      dead=await strikeFoe19(dmg,`<b>Puñalada sombría:</b> apareces donde no miraba. <b>${dmg} de daño</b> seguro.`,roll===20,"slash");
+      if(h)h.classList.remove("lunge-h");
+    } else if(S.cls==="mago"){
+      const dmg=rnd(10,16)+Math.max(0,mod("INT"))+(S.lvl>10?6:0);
+      dead=await strikeFoe19(dmg,`<b>Bola de fuego:</b> el aire arde. <b>${dmg} de daño</b> que ignora defensas.`,roll===20,"magic");
+    } else {
+      const dmg=rnd(6,10)+Math.max(0,mod("CAR")), heal=rnd(5,9);
+      S.hp=Math.min(maxHP(),S.hp+heal);
+      if(h)floatDmg19(h,"+"+heal,"heal");
+      dead=await strikeFoe19(dmg,`<b>Luz sagrada:</b> <b>${dmg} de daño</b> al enemigo y te curas ${heal} PV.`,roll===20,"holy");
+    }
+    if(dead) return;
+    await enemyTurn19();
+  }finally{
+    if(C) C.busy=false;
+    if(C&&!C.over) renderCombat();
+  }
+};
+
+window.usePotion=async function(){
+  if(!C||C.over||C.busy)return;
+  C.busy=true;
+  document.querySelectorAll(".combat-grid button").forEach(b=>b.disabled=true);
+  try{
+    let healed=0;
+    if((S.items.pocion||0)>0){S.items.pocion--;healed=18;pushLog19(`Bebes una poción: <b>+18 PV</b>.`);}
+    else if((S.items.pocion_m||0)>0){S.items.pocion_m--;healed=40;pushLog19(`Bebes una poción mayor: <b>+40 PV</b>.`);}
+    else if((S.items.pocion_x||0)>0){S.items.pocion_x--;healed=80;pushLog19(`Bebes una poción suprema: <b>+80 PV</b>.`);}
+    if(healed){
+      S.hp=Math.min(maxHP(),S.hp+healed);
+      const h=hero19();
+      if(h){h.classList.add("healing");setTimeout(()=>h.classList.remove("healing"),700);floatDmg19(h,"+"+healed,"heal");}
+      playSfx19("potion");
+      syncBars19();
+    }
+    await wait19(520);
+    await enemyTurn19();
+  }finally{
+    if(C) C.busy=false;
+    if(C&&!C.over) renderCombat();
+  }
+};
+
+window.tryFlee=async function(){
+  if(!C||C.over||C.busy)return;
+  C.busy=true;
+  document.querySelectorAll(".combat-grid button").forEach(b=>b.disabled=true);
+  try{
+    const r=doCheck("AGI",11,{skin:"flee"});
+    setLast19(r.roll,`Huida: ${r.total} contra DC 11 · ${r.ok?"escapas":"te cortan el paso"}`,r.ok,false);
+    await wait19(1760);
+    if(r.ok){
+      pendingNotes.push(r.html+`<p><span class="fx good">Escapas por los pelos. El camino te da otra oportunidad.</span></p>`);
+      C=null; fx.day(1); homeScene(); return;
+    }
+    pushLog19(`Intentas huir (${r.total} contra DC 11) y te corta el paso.`);
+    await enemyTurn19();
+  }finally{
+    if(C) C.busy=false;
+    if(C&&!C.over) renderCombat();
+  }
+};
+
+console.log("%c⚔️ Vida de Aventurero — Dado v19 activo (daño = dado/10: 10 natural, 20 doble, 1 perdido)","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 </body>

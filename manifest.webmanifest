@@ -1,0 +1,23 @@
+{
+  "name": "Vida de Aventurero",
+  "short_name": "Aventurero",
+  "description": "Un RPG de texto para tu cel",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a0c0a",
+  "theme_color": "#3a0d0d",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

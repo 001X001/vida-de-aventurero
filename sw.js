@@ -7,7 +7,7 @@
    ============================================================ */
 "use strict";
 
-var VERSION = "3.0.0";
+var VERSION = "3.0.1";
 var CACHE = "vida-de-aventurero-v" + VERSION;
 var PREFIX = "vida-de-aventurero-";
 

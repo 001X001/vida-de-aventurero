@@ -1658,7 +1658,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_SAVEv11_AUTOSAVEv12_FIXv13_MECANICASv14_DADOv15_DADOv16_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10 + Guardado v11 + Autoguardado v12 + Fix v13 + Mecánicas v14 + Dado v15 + Dado v16</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_SAVEv11_AUTOSAVEv12_FIXv13_MECANICASv14_DADOv15_DADOv16_DADOv17_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10 + Guardado v11 + Autoguardado v12 + Fix v13 + Mecánicas v14 + Dado v15 + Dado v16 + Dado v17</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -7189,6 +7189,119 @@ try{
   };
 }catch(e){ console.error("Dado v16:", e); }
 console.log("%c🎲 Vida de Aventurero — Dado v16 activo","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+
+
+<script>
+/* ===== DADO v17: dado a prueba de cuelgues =====
+   Verificado en vivo: la v16 se trababa al atacar (2 de 2 partidas) y la
+   tirada "Perseguir" tampoco avanzaba. Causa raíz: showD20 usaba temporizadores
+   globales compartidos (_dTimer1/_dTimer2) que otros parches podían cancelar, y
+   el ataque esperaba esa promesa sin límite y sin soltar C.busy si algo fallaba.
+   Esta v17 reemplaza showD20 por una versión con temporizadores propios, que
+   SIEMPRE resuelve (incluso si algo falla, resuelve a los 2.5 s como máximo),
+   y el ataque y la tirada nunca se quedan esperando: si el dado falla, el
+   ataque sigue igual y C.busy siempre se suelta. */
+(function(){
+"use strict";
+function diceShow(roll,opts){
+  opts=opts||{};
+  return new Promise(function(res){
+    let done=false;
+    function finish(){ if(done)return; done=true; try{ const ov=document.getElementById("diceOverlay"); if(ov) ov.classList.remove("show"); }catch(e){} res(); }
+    setTimeout(finish, 2500); // seguridad: nunca esperar más de 2.5 s
+    try{
+      const ov=document.getElementById("diceOverlay");
+      if(!ov){ finish(); return; }
+      const crit=roll===20, fn=roll===1;
+      const fill=opts.skin==="enemy"?"#2c2f3a":opts.skin==="flee"?"#3e6b2f":"#8c2f1b";
+      ov.innerHTML='<div class="dice-wrap"><div class="dice-cube2 '+(crit?"crit crit-big":fn?"failnat fumble":"")+'" id="diceCube2"><svg viewBox="0 0 100 100"><polygon points="50,3 94,29 94,71 50,97 6,71 6,29" fill="'+fill+'" stroke="#e9d193" stroke-width="3.2"/><polygon points="50,24 74,66 26,66" fill="none" stroke="#e9d193" stroke-width="2" opacity=".78"/></svg><span class="dnum" id="diceNum">'+roll+'</span></div><div class="dice-label">'+(opts.label||"Tirada de d20")+'</div><div class="dice-break" id="diceBreak">Tirando el dado…</div></div>';
+      ov.classList.add("show");
+      const cube=document.getElementById("diceCube2"), num=document.getElementById("diceNum"), brk=document.getElementById("diceBreak");
+      let iv=setInterval(function(){ if(num) num.textContent=Math.floor(Math.random()*20)+1; }, 58);
+      if(cube) cube.classList.add("rolling");
+      try{ if(window.SFX) SFX.dice(); }catch(e){}
+      setTimeout(function(){
+        clearInterval(iv);
+        if(cube) cube.classList.remove("rolling");
+        if(num) num.textContent=roll;
+        if(brk) brk.textContent=(opts.break||("Resultado: "+roll))+(crit?" · ¡20 NATURAL!":fn?" · 1 natural…":"");
+        try{ if(window.SFX&&crit) SFX.crit(); }catch(e){}
+        setTimeout(finish, opts.holdMs||900);
+      }, 580);
+    }catch(e){ finish(); }
+  });
+}
+showD20=diceShow;
+// doCheck a prueba de fallos: nunca tira, siempre devuelve su resultado
+try{
+  const _dc=doCheck;
+  doCheck=function(stat,dc,opts){
+    try{ return _dc(stat,dc,opts); }
+    catch(e){
+      try{
+        const roll=d20(), bonus=mod(stat), total=roll+bonus, ok=total>=dc||roll===20;
+        return {roll:roll,total:total,ok:ok,html:"<span class=\"roll-chip "+(ok?"ok":"fail")+"\">d20 "+stat+": "+roll+" +"+bonus+" = "+total+" contra DC "+dc+" · "+(ok?"¡ÉXITO!":"FALLO")+"</span>",advantage:0};
+      }catch(e2){ return {roll:10,total:10,ok:false,html:"",advantage:0}; }
+    }
+  };
+}catch(e){}
+// Ataque a prueba de cuelgues: el dado con límite, y C.busy siempre se suelta
+try{
+  playerAttack=async function(){
+    if(!C||C.over) return;
+    if(C.busy) return;
+    C.busy=true;
+    try{
+      try{ renderCombat(); }catch(e){}
+      try{ if(typeof S!=="undefined"&&S){ if(S.luck===undefined)S.luck=3; if(S.streak===undefined)S.streak=0; if(!S.flags)S.flags={}; } }catch(e){}
+      const stat=atkStat(), w=weaponObj(), cat=w.cat||"espada";
+      let r1=d20(), r2=d20(), roll=r1, shown=null;
+      if(S.flags.advNext){ roll=Math.max(r1,r2); shown=r1+" y "+r2+" → "+roll+" (ventaja)"; delete S.flags.advNext; }
+      let bonus=mod(stat)+Math.floor(w.dmg/3);
+      if((S.streak||0)>=2){ bonus+=2; }
+      if(roll===1&&S.trait==="suertudo"&&S.flags.rerollDay!==S.day){ S.flags.rerollDay=S.day; roll=d20(); }
+      const total=roll+bonus, crit=roll===20, fumble=roll===1;
+      const hit=!fumble&&(total>=C.e.def||crit);
+      try{ await Promise.race([diceShow(roll,{label:"Tu ataque con "+w.name+(shown?" · ventaja":""),break:(shown?shown+" · ":"")+roll+" +"+bonus+" = "+total+" contra Defensa "+C.e.def+" · "+(crit?"¡CRÍTICO!":fumble?"1 natural…":hit?"¡Impacta!":"Falla"),holdMs:1100,rolls:shown?[r1,r2]:null}), new Promise(function(r){ setTimeout(r,2600); })]); }catch(e){}
+      try{ setLastUI(roll,"Tu ataque: "+roll+" +"+bonus+" = "+total+" vs Defensa "+C.e.def+" · "+(crit?"¡CRÍTICO!":hit?"impacta":"falla"),hit,crit); }catch(e){}
+      const h=heroF(), f=foeF();
+      if(h&&cat!=="arco"){ try{ h.classList.add("windup-h"); await wait(100); h.classList.remove("windup-h"); h.classList.add("lunge-h"); }catch(e){} }
+      else if(h){ try{ h.classList.add("windup-h"); await wait(120); h.classList.remove("windup-h"); }catch(e){} }
+      try{ await wait(140); }catch(e){}
+      if(fumble){
+        S.streak=(S.streak||0)+1; S.luck=Math.min(5,(S.luck||0)+1); S.flags.fumbleNext=true;
+        pushLog("Tiras un <b>1 natural</b>. Tropiezas de forma espectacular y no das ni al aire. +1 Inspiración por el espectáculo.");
+        if(f)floatDmg(f,"¡Pifia!","miss");
+        try{ if(window.SFX)SFX.miss(); }catch(e){}
+        try{ await wait(320); }catch(e){}
+        if(h)h.classList.remove("lunge-h");
+      } else if(hit){
+        if(crit){ S.luck=Math.min(5,(S.luck||0)+1); S.flags.advNext=true; }
+        S.streak=0;
+        let dmg=w.dmg+Math.max(0,mod(stat))+rnd(0,3); if(crit)dmg*=2;
+        const dead=await strikeFoeV7(dmg,"Atacas ("+roll+") e impactas"+(crit?" ¡CRÍTICO!":"")+": <b>"+dmg+" de daño</b>.",crit,cat==="arco"?"arco":"slash");
+        if(h)h.classList.remove("lunge-h");
+        if(dead){ return; }
+      } else {
+        S.streak=(S.streak||0)+1;
+        if(f){ f.classList.remove("dodging"); void f.offsetWidth; f.classList.add("dodging"); floatDmg(f,"¡Falla!","miss"); }
+        pushLog("Atacas ("+roll+" contra defensa "+C.e.def+") y fallas por un palmo."+((S.streak||0)>=2?" Llevas "+S.streak+" fallos seguidos: tu próxima tirada lleva +2 de racha de suerte.":""));
+        try{ if(window.SFX)SFX.miss(); }catch(e){}
+        try{ await wait(320); }catch(e){}
+        if(h)h.classList.remove("lunge-h");
+      }
+      await enemyTurnV7();
+    }catch(e){
+      try{ clog("El ataque se atascó y se liberó solo. Vuelve a intentarlo."); }catch(e2){}
+    }finally{
+      C.busy=false;
+      try{ if(C&&!C.over)renderCombat(); }catch(e){}
+    }
+  };
+}catch(e){ console.error("Dado v17:", e); }
+console.log("%c🎲 Vida de Aventurero — Dado v17 activo","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 

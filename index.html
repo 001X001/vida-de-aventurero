@@ -1660,7 +1660,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.4 · 50 capítulos · v23.4</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.5 · 50 capítulos · v23.5</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -11645,8 +11645,10 @@ window.charSheet=function(){
   box.innerHTML=`<div class="v14-cat">Accesorios equipados</div>
     <div class="gear-slots">${["ring","charm","garb"].map(sl=>{
       const it=gearObj(S.gear[sl]);
-      const rc=it?(GEAR_RAR[it.rarity]||["","#d9a83f"])[1]:"#8a8378";
-      return `<div class="gear-slot ${it?"on":""}">${gearIconSVG(sl,rc)}<small>${esc(GEAR_SLOTS[sl].label.split(" / ")[0])}</small><b>${it?esc(it.name):"—"}</b></div>`;
+      const wornName=sl==="ring"&&(S.worn&&S.worn.anillo)?"Anillo de plata":sl==="charm"&&(S.worn&&S.worn.amuleto)?"Amuleto de la suerte":null;
+      const wornBonus=sl==="ring"?"+2 CAR":sl==="charm"?"+2 SUE":"";
+      const rc=it?(GEAR_RAR[it.rarity]||["","#d9a83f"])[1]:wornName?"#d9a83f":"#8a8378";
+      return `<div class="gear-slot ${it||wornName?"on":""}">${gearIconSVG(sl,rc)}<small>${esc(GEAR_SLOTS[sl].label.split(" / ")[0])}</small><b>${it?esc(it.name):wornName?esc(wornName):"—"}</b>${wornName?`<small>${it?esc(wornName)+" · ":""}${wornBonus}</small>`:""}</div>`;
     }).join("")}</div>
     ${gb.def||gb.dmg?`<div class="kv"><span>Bonificación de combate</span><b>${gb.def?"Defensa +"+gb.def:""}${gb.def&&gb.dmg?" · ":""}${gb.dmg?"Daño +"+gb.dmg:""}</b></div>`:""}
     <button type="button" class="big-btn" id="btnOpenGearChar" style="margin-top:8px">Equipar / cambiar accesorios</button>`;
@@ -11666,8 +11668,10 @@ window.bagSheet=function(){
   sec.innerHTML=`<div class="v14-cat">Accesorios equipados</div>
     <div class="gear-slots">${["ring","charm","garb"].map(sl=>{
       const it=gearObj(S.gear[sl]);
-      const rc=it?(GEAR_RAR[it.rarity]||["","#d9a83f"])[1]:"#8a8378";
-      return `<div class="gear-slot ${it?"on":""}">${gearIconSVG(sl,rc)}<small>${esc(GEAR_SLOTS[sl].label.split(" / ")[0])}</small><b>${it?esc(it.name):"—"}</b></div>`;
+      const wornName=sl==="ring"&&(S.worn&&S.worn.anillo)?"Anillo de plata":sl==="charm"&&(S.worn&&S.worn.amuleto)?"Amuleto de la suerte":null;
+      const wornBonus=sl==="ring"?"+2 CAR":sl==="charm"?"+2 SUE":"";
+      const rc=it?(GEAR_RAR[it.rarity]||["","#d9a83f"])[1]:wornName?"#d9a83f":"#8a8378";
+      return `<div class="gear-slot ${it||wornName?"on":""}">${gearIconSVG(sl,rc)}<small>${esc(GEAR_SLOTS[sl].label.split(" / ")[0])}</small><b>${it?esc(it.name):wornName?esc(wornName):"—"}</b>${wornName?`<small>${it?esc(wornName)+" · ":""}${wornBonus}</small>`:""}</div>`;
     }).join("")}</div>
     <button type="button" class="big-btn" id="btnBagGear" style="margin:4px 0 10px">Equipar / cambiar accesorios (${ownedCount} tuyos)</button>`;
   if(grid) grid.after(sec); else p.appendChild(sec);
@@ -11780,6 +11784,26 @@ try{
   if(typeof bagSheet==="function"){ const _bg234=bagSheet; bagSheet=function(){ ensureWorn(); _bg234(); }; }
 }catch(e){}
 console.log("%c💍 Vida de Aventurero — v23.4 activa","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+<script>
+/* ===== v23.5: las ranuras de Accesorios muestran también el anillo/amuleto de misión llevados ===== */
+(function(){
+"use strict";
+window.ensureWorn=function(){
+  try{
+    if(!S) return;
+    if(!S.worn) S.worn={};
+    if(S.flags&&S.flags.amuletBought){
+      delete S.flags.amuletBought;
+      if((S.items.amuleto||0)>0&&!S.worn.amuleto) S.worn.amuleto=true;
+    }
+  }catch(e){}
+};
+try{
+  if(typeof charSheet==="function"){ const _ch235=charSheet; charSheet=function(){ ensureWorn(); _ch235(); }; }
+}catch(e){}
+console.log("%c💍 Vida de Aventurero — v23.5 activa","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 </body>

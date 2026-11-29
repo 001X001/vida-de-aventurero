@@ -1658,6 +1658,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:12px;font-weight:700;color:var(--ink-soft)">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -6292,11 +6293,6 @@ console.log("%c✨ Vida de Aventurero — Motor visual v7 activo","color:#a5761f
 })();
 </script>
 
-<!-- VERSION_FUSION_v6v7_AUDIOv8_20261129 -->
-<style>
-#version-footer{position:fixed;left:0;right:0;bottom:0;z-index:9999;text-align:center;font-size:12px;font-weight:700;color:#a5761f;background:rgba(251,244,223,.92);border-top:1px solid #c9b183;padding:6px 8px;pointer-events:none}
-</style>
-<div id="version-footer">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8</div>
 
 
 <style>
@@ -6415,6 +6411,67 @@ musPick=function(){ if(BUS&&window.masterMus){ try{ const t=AC.currentTime; mast
 const _sc=startCombat;
 startCombat=function(id,opts){ _sc(id,opts); if(BOSS_IDS&&BOSS_IDS[id]){ tone(196,0.5,"sawtooth",0.1,98); tone(294,0.5,"sawtooth",0.08,147,0.08); } };
 console.log("%c🎵 Vida de Aventurero — Audio v8 activo","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+
+
+<style>
+/* Anim v9: respeta Animaciones off, y hit-stop en combate */
+body.no-anim *, body.no-anim *::before, body.no-anim *::after{animation-duration:0.01s!important;animation-iteration-count:1!important;transition-duration:0.01s!important}
+.arena-stage.hit-stop .fighter{animation-play-state:paused!important}
+.arena-stage.hit-stop{animation:arenaShake .12s ease!important}
+.scene-body{animation:sceneInV9 .35s ease both}
+body.in-combat .scene-body{animation:none!important}
+@keyframes sceneInV9{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+</style>
+<script>
+/* ===== ANIMACIONES v9: revisión y mejora =====
+   Hallazgos: (1) body.in-combat existía en CSS pero nadie lo ponía, así que el combate
+   seguía re-animando la tarjeta y parpadeando. (2) El parche v6 dejaba canvases de fondo
+   con requestAnimationFrame corriendo en cada escena, con fuga. (3) Con Animaciones off
+   seguían corriendo animaciones CSS. (4) Sin hit-stop, los golpes no se sentían.
+   Correcciones: clase in-combat real, canvases v6 desactivados, no-anim real,
+   hit-stop de 120ms al impactar, y transición de escena solo fuera de combate. */
+(function(){
+"use strict";
+function syncAnimBody(){
+  try{ document.body.classList.toggle("no-anim", typeof SET!=="undefined" && !SET.anim); }catch(e){}
+}
+syncAnimBody();
+// 1) in-combat real: envolver renderCombat / salir de combate
+if(typeof renderCombat==="function"){
+  const _rc=renderCombat;
+  renderCombat=function(){ try{document.body.classList.add("in-combat");}catch(e){} _rc(); syncAnimBody(); };
+}
+["homeScene","winCombat","loseCombat"].forEach(fn=>{
+  if(typeof window[fn]==="function"){ const _f=window[fn]; window[fn]=function(){ try{document.body.classList.remove("in-combat");}catch(e){} return _f.apply(this,arguments); }; }
+});
+// 2) Desactivar canvases de fondo v6: solo sprite, sin loops nuevos, y quitar los viejos
+if(typeof enrichSceneArt==="function"){
+  enrichSceneArt=function(art){
+    try{ document.querySelectorAll(".scene-bg-anim").forEach(el=>el.remove()); }catch(e){}
+    try{
+      const el=document.querySelector(".scene-art"); if(!el) return;
+      el.setAttribute("data-mood", art||"espada");
+      if(typeof S!=="undefined" && S && S.cls && !document.querySelector(".hero-sprite") && typeof HERO_SPRITES!=="undefined"){
+        const sp=document.createElement("div"); sp.className="hero-sprite";
+        sp.style.cssText="position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:3;animation:heroFloat 3.8s ease-in-out infinite;";
+        sp.innerHTML=HERO_SPRITES[S.cls]||""; el.appendChild(sp);
+      }
+    }catch(e){}
+  };
+}
+// 3) Hit-stop al impactar: envolver strikeFoeV7 si existe, si no playerHit
+function hitStop(){
+  try{ const a=document.querySelector(".arena-stage"); if(!a) return; a.classList.add("hit-stop"); setTimeout(()=>a.classList.remove("hit-stop"),120); }catch(e){}
+}
+if(typeof strikeFoeV7==="function"){ const _s=strikeFoeV7; strikeFoeV7=function(){ const r=_s.apply(this,arguments); hitStop(); return r; }; }
+else if(typeof playerHit==="function"){ const _p=playerHit; playerHit=function(){ hitStop(); return _p.apply(this,arguments); }; }
+// 4) Dado: que se vea un poco más el resultado final
+try{ if(typeof showD20==="function"){ const _d=showD20; showD20=function(roll,opts){ opts=opts||{}; if(opts.holdMs==null) opts.holdMs=700; return _d(roll,opts); }; } }catch(e){}
+// 5) Respetar Animaciones al cambiar el ajuste
+try{ const _as=applySettings; if(typeof _as==="function"){ applySettings=function(){ _as(); syncAnimBody(); }; } }catch(e){}
+console.log("%c✨ Vida de Aventurero — Animaciones v9 activas","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 

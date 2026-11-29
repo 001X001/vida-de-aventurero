@@ -1658,7 +1658,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_SAVEv11_AUTOSAVEv12_FIXv13_MECANICASv14_DADOv15_DADOv16_DADOv17_DADOv18_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10 + Guardado v11 + Autoguardado v12 + Fix v13 + Mecánicas v14 + Dado v15 + Dado v16 + Dado v17 + Dado v18</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_ANIMv9_MIXv10_SAVEv11_AUTOSAVEv12_FIXv13_MECANICASv14_DADOv15_DADOv16_DADOv17_DADOv18_DADOv18_1_DADOv18_2_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8 + Anim v9 + Mix v10 + Guardado v11 + Autoguardado v12 + Fix v13 + Mecánicas v14 + Dado v15 + Dado v16 + Dado v17 + Dado v18 + Dado v18.1 + Dado v18.2</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -7668,6 +7668,1061 @@ renderScene=function(o){
 };
 
 console.log("%c🎲 Vida de Aventurero — Dado y Combate v18 activos","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+<script>
+/* ===== DADO Y COMBATE v18.1: +0.5s de lectura en resultados, 2d20 en ventaja y todo sincronizado ===== */
+(function(){
+"use strict";
+const wait18=ms=>new Promise(r=>setTimeout(r,(typeof SET!=="undefined"&&!SET.anim)?Math.min(ms,40):ms));
+
+function playSfx(name){
+  try{ if(typeof SFX!=="undefined"&&SFX&&typeof SFX[name]==="function") SFX[name](); }catch(e){}
+}
+
+/* 1. Dado d20 global (window.showD20) con +0.5s en el resultado final */
+function diceShowV18(roll,opts){
+  opts=opts||{};
+  return new Promise(function(res){
+    let done=false;
+    function finish(){
+      if(done)return; done=true;
+      try{ const ov=document.getElementById("diceOverlay"); if(ov) ov.classList.remove("show"); }catch(e){}
+      res();
+    }
+    const animOn=(typeof SET==="undefined"||SET.anim);
+    const hold=opts.holdMs||1350; // 850ms + 500ms extra
+    setTimeout(finish, (animOn?580:80)+hold+450);
+
+    try{
+      const ov=document.getElementById("diceOverlay");
+      if(!ov){ finish(); return; }
+      const crit=roll===20, fn=roll===1;
+      let fill="#8c2f1b";
+      if(opts.skin==="enemy") fill="#2c2f3a";
+      else if(opts.skin==="flee") fill="#3e6b2f";
+      else if(opts.skin==="skill"&&typeof S!=="undefined"&&S) fill={guerrero:"#8c2f1b",picaro:"#2a5e32",mago:"#3e2c6b",clerigo:"#a5761f"}[S.cls]||"#8c2f1b";
+
+      const two=Array.isArray(opts.rolls)&&opts.rolls.length===2;
+      const cubeHtml=(id,val)=>`<div class="dice-cube2" id="${id}">
+        <svg viewBox="0 0 100 100"><polygon points="50,3 94,29 94,71 50,97 6,71 6,29" fill="${fill}" stroke="#e9d193" stroke-width="3.2"/><polygon points="50,24 74,66 26,66" fill="none" stroke="#e9d193" stroke-width="2" opacity=".78"/><polygon points="50,24 94,29 74,66" fill="rgba(255,255,255,.12)"/></svg>
+        <span class="dnum">${val}</span></div>`;
+
+      ov.innerHTML=`<div class="dice-wrap">
+        <div style="display:flex;gap:14px;justify-content:center;align-items:center">
+          ${two?(cubeHtml("diceCubeA",opts.rolls[0])+cubeHtml("diceCubeB",opts.rolls[1])):cubeHtml("diceCubeA",roll)}
+        </div>
+        <div class="dice-label">${esc(opts.label||"Tirada de d20")}</div>
+        <div class="dice-break" id="diceBreak">${animOn?"Tirando el dado…":esc(opts.break||("Resultado: "+roll))}</div>
+      </div>`;
+      ov.classList.add("show");
+
+      const cA=document.getElementById("diceCubeA"), cB=document.getElementById("diceCubeB"), brk=document.getElementById("diceBreak");
+      const nA=cA?cA.querySelector(".dnum"):null, nB=cB?cB.querySelector(".dnum"):null;
+
+      if(!animOn){
+        if(cA){ if(crit)cA.classList.add("crit","crit-big"); else if(fn)cA.classList.add("failnat","fumble"); }
+        setTimeout(finish, Math.min(hold, 950));
+        return;
+      }
+
+      playSfx("dice");
+      if(cA) cA.classList.add("rolling");
+      if(cB) cB.classList.add("rolling");
+      const iv=setInterval(function(){
+        if(nA) nA.textContent=Math.floor(Math.random()*20)+1;
+        if(nB) nB.textContent=Math.floor(Math.random()*20)+1;
+      }, 55);
+
+      setTimeout(function(){
+        clearInterval(iv);
+        if(cA){ cA.classList.remove("rolling"); cA.classList.add("snap"); }
+        if(cB){ cB.classList.remove("rolling"); cB.classList.add("snap"); }
+        if(two){
+          if(nA) nA.textContent=opts.rolls[0];
+          if(nB) nB.textContent=opts.rolls[1];
+          const winIdx=(opts.rolls[0]===roll)?0:1;
+          const winEl=winIdx===0?cA:cB, loseEl=winIdx===0?cB:cA;
+          if(winEl){ if(crit)winEl.classList.add("crit","crit-big"); else if(fn)winEl.classList.add("failnat","fumble"); }
+          if(loseEl){ loseEl.style.opacity="0.42"; loseEl.style.transform="scale(0.84)"; }
+        } else {
+          if(nA) nA.textContent=roll;
+          if(cA){ if(crit)cA.classList.add("crit","crit-big"); else if(fn)cA.classList.add("failnat","fumble"); }
+        }
+        if(brk) brk.innerHTML=esc(opts.break||("Resultado: "+roll))+(crit?` · <b>¡20 NATURAL!</b>`:fn?` · <b>1 natural…</b>`:"");
+        if(crit) playSfx("crit");
+        setTimeout(finish, hold);
+      }, 560);
+    }catch(e){ finish(); }
+  });
+}
+window.showD20=diceShowV18;
+
+/* 2. Tiradas de historia/habilidad (+0.5s = 1150ms) */
+window.doCheck=function(stat,dc,opts){
+  opts=opts||{};
+  const hasS=typeof S!=="undefined"&&S;
+  if(hasS){
+    if(S.luck===undefined)S.luck=3;
+    if(S.streak===undefined)S.streak=0;
+    if(!S.flags)S.flags={};
+  }
+  let adv=0;
+  if(opts.advantage) adv=1;
+  else if(opts.disadvantage) adv=-1;
+  else if(hasS&&S.flags.advNext){ adv=1; delete S.flags.advNext; }
+  else if(hasS&&S.flags.fumbleNext){ adv=-1; delete S.flags.fumbleNext; }
+
+  const r1=d20(), r2=d20();
+  let roll=r1, shown=null;
+  if(adv===1){ roll=Math.max(r1,r2); shown=r1+" y "+r2+" → "+roll+" (ventaja)"; }
+  else if(adv===-1){ roll=Math.min(r1,r2); shown=r1+" y "+r2+" → "+roll+" (desventaja)"; }
+
+  let bonus=mod(stat); const extra=[];
+  if(hasS){
+    if(S.flags.bardSong){bonus+=3;extra.push("canción +3");delete S.flags.bardSong;}
+    if(S.flags.bless){bonus+=2;extra.push("bendición +2");S.flags.blessN=(S.flags.blessN||3)-1;if(S.flags.blessN<=0)delete S.flags.bless;}
+    if(S.flags.curse){bonus-=2;extra.push("maldición −2");delete S.flags.curse;}
+    if(S.trait==="erudito"&&stat==="INT"){bonus+=1;extra.push("erudito +1");}
+    if(S.trait==="atleta"&&(stat==="FUE"||stat==="AGI")){bonus+=1;extra.push("atleta +1");}
+    if(S.trait==="negociador"&&stat==="CAR"){bonus+=1;extra.push("negociador +1");}
+    if(S.trait==="suertudo"&&stat==="SUE"){bonus+=1;extra.push("suertudo +1");}
+    if((S.streak||0)>=2){bonus+=2;extra.push("racha +2");}
+    if(S.weather){
+      if(S.weather.id==="tormenta"&&(stat==="FUE"||stat==="AGI")){bonus-=1;extra.push("tormenta −1");}
+      if(S.weather.id==="niebla"){if(stat==="AGI"){bonus-=1;extra.push("niebla −1");} if(stat==="SUE"){bonus+=1;extra.push("niebla +1");}}
+      if(S.weather.id==="sol"&&stat==="CAR"){bonus+=1;extra.push("buen día +1");}
+    }
+    if(S.sanity!==undefined&&S.sanity<30){bonus-=1;extra.push("mente rota −1");}
+    if(S.hunger!==undefined&&S.hunger<=10){bonus-=1;extra.push("hambre −1");}
+  }
+
+  const total=roll+bonus, ok=total>=dc||roll===20;
+  let note="";
+  if(hasS){
+    if(roll===20){ S.luck=Math.min(5,S.luck+1); note=" ¡20 NATURAL! +1 Inspiración."; }
+    if(roll===1){ S.flags.fumbleNext=true; note=" 1 natural… desventaja en la próxima tirada."; }
+    S.streak=ok?0:(S.streak||0)+1;
+  }
+  const brk=`${shown?shown+" · ":""}${roll} ${bonus>=0?"+":""}${bonus} = ${total} contra DC ${dc} · ${ok?"¡ÉXITO!":"FALLO"}${note}`;
+  const html=`<span class="roll-chip ${ok?"ok":"fail"}"><span class="dice-anim">d20</span> ${STATNAME[stat]}: ${shown?shown+" · ":""}${roll} ${bonus>=0?"+":""}${bonus}${extra.length?" ("+extra.join(", ")+")":""} = ${total} contra DC ${dc} · ${ok?"¡ÉXITO!":"FALLO"}${note}</span>`;
+
+  diceShowV18(roll,{skin:opts.skin,label:opts.label||`Tirada de ${STATNAME[stat]}${adv===1?" · ventaja":adv===-1?" · desventaja":""}`,break:brk,holdMs:1150,rolls:shown?[r1,r2]:null});
+  setTimeout(()=>playSfx(ok?"heal":"miss"), 600);
+  return {roll,total,ok,html,advantage:adv};
+};
+
+/* 3. Helpers de combate */
+function stage18(){return document.getElementById("arenaStage");}
+function hero18(){return document.getElementById("fHero");}
+function foe18(){return document.getElementById("fFoe");}
+function pushLog18(t){
+  if(!C)return;
+  C.log.push(t); if(C.log.length>14)C.log.shift();
+  const el=document.querySelector(".clog");
+  if(el){ el.innerHTML=C.log.map(l=>`<p>${l}</p>`).join(""); el.scrollTop=el.scrollHeight; }
+}
+function setLast18(roll,txt,ok,crit){
+  if(!C)return;
+  C.lastRoll=roll; C.lastTxt=txt; C.lastOk=ok; C.lastCrit=crit; C.lastHtml="1";
+  const dl=document.getElementById("diceLastHost");
+  if(dl) dl.innerHTML=`<div class="dice-last ${ok?"ok":"fail"} ${crit?"crit":""}"><span class="d20mini">${roll}</span><span>${esc(txt)}</span></div>`;
+}
+function syncBars18(){
+  if(!C)return;
+  const ep=Math.max(0,C.e.hp/C.e.maxhp*100)+"%", hp=Math.max(0,S.hp/maxHP()*100)+"%";
+  const eb=$("eBarFill"), et=$("eBarTxt"), ff=$("fFoeBar"), fft=$("fFoeTrail"), fh=$("fHeroBar"), fht=$("fHeroTrail");
+  if(eb)eb.style.width=ep;
+  if(et)et.textContent=`PV enemigo ${Math.max(0,C.e.hp)}/${C.e.maxhp}`;
+  if(ff)ff.style.width=ep; if(fft)fft.style.width=ep;
+  if(fh)fh.style.width=hp; if(fht)fht.style.width=hp;
+  updateHUD();
+}
+function floatDmg18(el,txt,cls){
+  if(!el)return;
+  const s=document.createElement("span");
+  s.className="float-num "+(cls||"dmg");
+  s.textContent=txt;
+  s.style.left=(34+Math.random()*24)+"%"; s.style.top="4px";
+  el.appendChild(s); setTimeout(()=>s.remove(),1100);
+}
+function fx18(kind,toFoe,color){
+  const st=stage18(); if(!st||(typeof SET!=="undefined"&&!SET.anim))return;
+  let fl=st.querySelector(".fx-layer");
+  if(!fl){ fl=document.createElement("div"); fl.className="fx-layer"; st.appendChild(fl); }
+  const d=document.createElement("div");
+  if(kind==="arco"){
+    d.className="fx-arrow";
+    d.innerHTML=`<svg viewBox="0 0 52 14"><line x1="2" y1="7" x2="42" y2="7" stroke="#e9d193" stroke-width="2.5"/><polygon points="40,2 51,7 40,12" fill="#fff"/></svg>`;
+    fl.appendChild(d); setTimeout(()=>d.remove(),420);
+  } else if(kind==="magic"){
+    d.className="fx-bolt";
+    fl.appendChild(d); setTimeout(()=>d.remove(),420);
+  } else if(kind==="holy"){
+    d.className="fx-holy";
+    fl.appendChild(d); setTimeout(()=>d.remove(),650);
+  } else if(kind==="shock"){
+    d.className="fx-shockwave"; d.style.left="78%"; d.style.top="52%";
+    fl.appendChild(d); setTimeout(()=>d.remove(),520);
+  } else {
+    d.className="fx-slash "+(toFoe?"to-foe":"to-hero");
+    d.innerHTML=`<svg viewBox="0 0 110 90"><path d="M12 72 Q58 8 98 22" fill="none" stroke="${color||"#fff5c0"}" stroke-width="7" stroke-linecap="round"/><path d="M20 78 Q62 20 96 34" fill="none" stroke="#ff9d42" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg>`;
+    fl.appendChild(d); setTimeout(()=>d.remove(),420);
+  }
+}
+function impactJuice18(crit){
+  const st=stage18(); if(!st||(typeof SET!=="undefined"&&!SET.anim))return;
+  if(crit){ st.classList.add("crit-flash"); setTimeout(()=>st.classList.remove("crit-flash"),520); }
+  st.classList.add("hit-stop");
+  setTimeout(()=>{
+    st.classList.remove("hit-stop");
+    st.classList.remove("arena-shake"); void st.offsetWidth; st.classList.add("arena-shake");
+    setTimeout(()=>st.classList.remove("arena-shake"),360);
+  },90);
+}
+
+async function strikeFoe18(dmg,txt,crit,fxKind){
+  const w=weaponObj(), cat=w.cat||"espada", rar=w.rarity||"comun";
+  let bDmg=0, extra="";
+  if(cat==="espada") bDmg+=2;
+  if(cat==="lanza"&&(C.round||1)===1){ bDmg+=4; extra=" Tu lanza aprovecha el alcance."; }
+  if(cat==="hacha"&&crit){ bDmg+=Math.floor(dmg*.5); extra=" El hacha hace el crítico devastador."; }
+  if(cat==="daga"&&Math.random()<.5){ bDmg+=rnd(2,4); extra=" La daga envenena la herida."; }
+  if(cat==="arco"&&Math.random()<.25){ bDmg+=Math.floor(dmg*.4); extra=" ¡Segunda flecha por sorpresa!"; }
+  if(rar==="raro") bDmg+=2;
+  if(rar==="epico") bDmg+=4;
+  if(rar==="legendario"){ bDmg+=7; S.hp=Math.min(maxHP(),S.hp+2); extra+=" El arma legendaria te devuelve 2 PV."; }
+  if(cat==="baston") S.mp=Math.min(maxMP(),S.mp+2);
+  if(cat==="maza"&&Math.random()<.3){ C.stunned=true; extra+=" ¡Aturdes al enemigo!"; }
+  if(bDmg>0){ dmg+=bDmg; txt+=` <span class="fx gold">(+${bDmg} por tu ${esc(w.name)})</span>`; }
+  if(extra) txt+=extra;
+
+  C.e.hp-=dmg; pushLog18(txt); syncBars18();
+  const f=foe18();
+  if(fxKind==="arco"){ fx18("arco",true); await wait18(200); }
+  else if(fxKind==="magic"){ fx18("magic",true); await wait18(240); }
+  else if(fxKind==="holy"){ fx18("holy",true); }
+  else { fx18("slash",true,crit?"#ffe66d":"#fff5c0"); }
+
+  if(f){ f.classList.remove("got-hit"); void f.offsetWidth; f.classList.add("got-hit"); floatDmg18(f,(crit?"¡CRÍT! ":"−")+dmg,crit?"crit":"dmg"); }
+  if(crit) fx18("shock");
+  impactJuice18(crit); playSfx(crit?"crit":"hit");
+  await wait18(380);
+
+  if(C.e.hp>0&&S.companion&&S.companion.kind==="fire"){
+    const fd=rnd(2,5); C.e.hp-=fd; pushLog18(`<b>${esc(S.companion.name)}</b> escupe fuego: ${fd} de daño extra.`);
+    syncBars18(); if(f)floatDmg18(f,"−"+fd,"dmg"); await wait18(260);
+  }
+  if(C.e.hp>0&&S.ally){
+    const ad=rnd(3,6); C.e.hp-=ad; pushLog18(`<b>${esc(S.ally.name)}</b> apoya el ataque: ${ad} de daño.`);
+    syncBars18(); if(f)floatDmg18(f,"−"+ad,"dmg"); await wait18(260);
+  }
+  if(C.e.hp<=0){
+    if(f)f.classList.add("dead");
+    await wait18(580);
+    winCombat(); return true;
+  }
+  return false;
+}
+
+async function enemyTurn18(){
+  if(!C||C.over)return;
+  const e=C.e;
+  if(C.stunned){
+    C.stunned=false;
+    pushLog18(`<b>${esc(e.name)}</b> está aturdido y pierde su turno.`);
+    floatDmg18(foe18(),"¡Aturdido!","miss");
+    await wait18(420); C.round=(C.round||1)+1; return;
+  }
+  let need=11+armorObj().def+mod("AGI");
+  if(S.companion&&S.companion.kind==="dodge") need+=2;
+  const eroll=d20(), ebonus=Math.floor(e.atk*0.6), etotal=eroll+ebonus, hit=etotal>=need||eroll===20;
+
+  await diceShowV18(eroll,{skin:"enemy",label:`Ataque de ${e.name}`,break:`${eroll} + ${ebonus} = ${etotal} contra tu defensa ${need} · ${hit?"Te alcanza":"Falla"}`,holdMs:1250});
+  setLast18(eroll,`Enemigo: ${eroll} + ${ebonus} = ${etotal} vs tu defensa ${need} · ${hit?"te golpea":"falla"}`,!hit,false);
+
+  const f=foe18(), h=hero18();
+  if(f){ f.classList.add("windup-f"); await wait18(110); f.classList.remove("windup-f"); f.classList.add("lunge-f"); }
+  await wait18(150);
+
+  if(hit){
+    const dmg=Math.max(1,e.atk+rnd(0,3)-armorObj().def); S.hp-=dmg;
+    fx18("slash",false,"#ff8a6b");
+    pushLog18(`<b>${esc(e.name)}</b> te golpea (${eroll}): <span class="fx bad">−${dmg} PV</span>.`);
+    if(h){ h.classList.remove("got-hit"); void h.offsetWidth; h.classList.add("got-hit"); floatDmg18(h,"−"+dmg,"hurt"); }
+    impactJuice18(false); playSfx("hit"); syncBars18();
+    await wait18(340); if(f)f.classList.remove("lunge-f");
+    if(S.hp<=0){ loseCombat(); return; }
+  } else {
+    if(h){ h.classList.remove("dodging"); void h.offsetWidth; h.classList.add("dodging"); floatDmg18(h,"¡Esquiva!","miss"); }
+    pushLog18(`<b>${esc(e.name)}</b> ataca (${eroll}) y lo esquivas por un palmo.`);
+    playSfx("miss");
+    await wait18(320); if(f)f.classList.remove("lunge-f");
+  }
+  C.round=(C.round||1)+1;
+}
+
+/* 4. Acciones de combate con +0.5s en el dado */
+window.playerAttack=async function(){
+  if(!C||C.over||C.busy)return;
+  C.busy=true;
+  document.querySelectorAll(".combat-grid button").forEach(b=>b.disabled=true);
+  try{
+    if(S.luck===undefined)S.luck=3;
+    if(S.streak===undefined)S.streak=0;
+    if(!S.flags)S.flags={};
+    const stat=atkStat(), w=weaponObj(), cat=w.cat||"espada";
+    let r1=d20(), r2=d20(), roll=r1, shown=null;
+    if(S.flags.advNext){ roll=Math.max(r1,r2); shown=r1+" y "+r2+" → "+roll+" (ventaja)"; delete S.flags.advNext; }
+    let rerolled=false;
+    if(roll===1&&S.trait==="suertudo"&&S.flags.rerollDay!==S.day){ S.flags.rerollDay=S.day; rerolled=true; roll=d20(); }
+
+    let bonus=mod(stat)+Math.floor(w.dmg/3);
+    if((S.streak||0)>=2) bonus+=2;
+    const total=roll+bonus, crit=roll===20, fumble=roll===1;
+    const hit=!fumble&&(total>=C.e.def||crit);
+
+    await diceShowV18(roll,{
+      label:`Tu ataque con ${w.name}${shown?" · ventaja":rerolled?" · ¡Suerte repitió el 1!":""}`,
+      break:`${shown?shown+" · ":""}${roll} ${bonus>=0?"+":""}${bonus} = ${total} contra Defensa ${C.e.def} · ${crit?"¡CRÍTICO!":fumble?"1 natural…":hit?"¡Impacta!":"Falla"}`,
+      holdMs:1400,
+      rolls:shown?[r1,r2]:null
+    });
+    setLast18(roll,`Tu ataque: ${roll} ${bonus>=0?"+":""}${bonus} = ${total} vs Defensa ${C.e.def} · ${crit?"¡CRÍTICO!":hit?"impacta":"falla"}`,hit,crit);
+
+    const h=hero18(), f=foe18();
+    if(h&&cat!=="arco"){ h.classList.add("windup-h"); await wait18(100); h.classList.remove("windup-h"); h.classList.add("lunge-h"); }
+    else if(h){ h.classList.add("windup-h"); await wait18(110); h.classList.remove("windup-h"); }
+    await wait18(130);
+
+    if(fumble){
+      S.streak=(S.streak||0)+1; S.luck=Math.min(5,S.luck+1); S.flags.fumbleNext=true;
+      pushLog18("Tiras un <b>1 natural</b>. Tropiezas de forma espectacular y no das ni al aire. +1 Inspiración.");
+      if(f) floatDmg18(f,"¡Pifia!","miss");
+      playSfx("miss");
+      await wait18(300); if(h)h.classList.remove("lunge-h");
+    } else if(hit){
+      if(crit){ S.luck=Math.min(5,S.luck+1); S.flags.advNext=true; }
+      S.streak=0;
+      let dmg=w.dmg+Math.max(0,mod(stat))+rnd(0,3); if(crit)dmg*=2;
+      const dead=await strikeFoe18(dmg,`Atacas (${roll}) e impactas${crit?" ¡CRÍTICO!":""}: <b>${dmg} de daño</b>.`,crit,cat==="arco"?"arco":"slash");
+      if(h) h.classList.remove("lunge-h");
+      if(dead) return;
+    } else {
+      S.streak=(S.streak||0)+1;
+      if(f){ f.classList.remove("dodging"); void f.offsetWidth; f.classList.add("dodging"); floatDmg18(f,"¡Falla!","miss"); }
+      pushLog18(`Atacas (${roll} contra defensa ${C.e.def}) y fallas por un palmo.${S.streak>=2?" Llevas "+S.streak+" fallos: +2 en tu próxima tirada.":""}`);
+      playSfx("miss");
+      await wait18(300); if(h)h.classList.remove("lunge-h");
+    }
+
+    await enemyTurn18();
+  }catch(err){
+    console.error("Combate v18:",err);
+    pushLog18("El combate se reacomodó solo.");
+  }finally{
+    if(C) C.busy=false;
+    if(C&&!C.over) renderCombat();
+  }
+};
+
+window.useSkill=async function(){
+  if(!C||C.over||C.busy)return;
+  const cost=(S.cls==="mago"||S.cls==="clerigo")?5:4;
+  if(S.mp<cost)return;
+  C.busy=true;
+  document.querySelectorAll(".combat-grid button").forEach(b=>b.disabled=true);
+  try{
+    S.mp-=cost; updateHUD();
+    const roll=d20();
+    await diceShowV18(roll,{skin:"skill",label:`Canalizas: ${CLASSES[S.cls].skill}`,break:`d20 = ${roll} · ¡habilidad desatada!`,holdMs:1200});
+    setLast18(roll,`${CLASSES[S.cls].skill}: d20 = ${roll}`,true,roll===20);
+
+    const h=hero18();
+    if(h){ h.classList.add("casting"); setTimeout(()=>h.classList.remove("casting"),560); }
+    playSfx("magic");
+    await wait18(190);
+
+    let dead=false;
+    if(S.cls==="guerrero"){
+      if(h)h.classList.add("lunge-h");
+      const dmg=Math.floor(weaponObj().dmg*1.8)+Math.max(0,mod("FUE"))+rnd(1,4);
+      dead=await strikeFoe18(dmg,`<b>Golpe brutal:</b> descargas todo tu peso… ¡<b>${dmg} de daño</b>!`,roll===20,"slash");
+      if(h)h.classList.remove("lunge-h");
+    } else if(S.cls==="picaro"){
+      if(h)h.classList.add("lunge-h");
+      const dmg=weaponObj().dmg+Math.max(0,mod("AGI"))+rnd(3,7);
+      dead=await strikeFoe18(dmg,`<b>Puñalada sombría:</b> apareces donde no miraba. <b>${dmg} de daño</b> seguro.`,roll===20,"slash");
+      if(h)h.classList.remove("lunge-h");
+    } else if(S.cls==="mago"){
+      const dmg=rnd(10,16)+Math.max(0,mod("INT"))+(S.lvl>10?6:0);
+      dead=await strikeFoe18(dmg,`<b>Bola de fuego:</b> el aire arde. <b>${dmg} de daño</b> que ignora defensas.`,roll===20,"magic");
+    } else {
+      const dmg=rnd(6,10)+Math.max(0,mod("CAR")), heal=rnd(5,9);
+      S.hp=Math.min(maxHP(),S.hp+heal);
+      if(h)floatDmg18(h,"+"+heal,"heal");
+      dead=await strikeFoe18(dmg,`<b>Luz sagrada:</b> <b>${dmg} de daño</b> al enemigo y te curas ${heal} PV.`,roll===20,"holy");
+    }
+    if(dead) return;
+    await enemyTurn18();
+  }finally{
+    if(C) C.busy=false;
+    if(C&&!C.over) renderCombat();
+  }
+};
+
+window.tryFlee=async function(){
+  if(!C||C.over||C.busy)return;
+  C.busy=true;
+  document.querySelectorAll(".combat-grid button").forEach(b=>b.disabled=true);
+  try{
+    const r=doCheck("AGI",11,{skin:"flee"});
+    setLast18(r.roll,`Huida: ${r.total} contra DC 11 · ${r.ok?"escapas":"te cortan el paso"}`,r.ok,false);
+    await wait18(1760);
+    if(r.ok){
+      pendingNotes.push(r.html+`<p><span class="fx good">Escapas por los pelos. El camino te da otra oportunidad.</span></p>`);
+      C=null; fx.day(1); homeScene(); return;
+    }
+    pushLog18(`Intentas huir (${r.total} contra DC 11) y te corta el paso.`);
+    await enemyTurn18();
+  }finally{
+    if(C) C.busy=false;
+    if(C&&!C.over) renderCombat();
+  }
+};
+
+/* 5. Limpiar el texto duplicado de Inspiración (v14) y neutralizar el canvas/sprite fantasma de v6 */
+const _rc18=renderCombat;
+renderCombat=function(){
+  try{
+    document.querySelectorAll(".scene-body > p.flavor").forEach(p=>{
+      if(p.textContent.indexOf("Inspiración:")!==-1) p.remove();
+    });
+  }catch(e){}
+  _rc18();
+};
+const _rs18=renderScene;
+renderScene=function(o){
+  _rs18(o);
+  try{
+    const artEl=document.querySelector(".scene-art");
+    if(artEl){
+      if(!artEl.querySelector(".scene-bg-anim")) artEl.insertAdjacentHTML("beforeend",'<div class="scene-bg-anim" style="display:none" aria-hidden="true"></div>');
+      if(!document.querySelector(".hero-sprite")) artEl.insertAdjacentHTML("beforeend",'<div class="hero-sprite" style="display:none" aria-hidden="true"></div>');
+    }
+  }catch(e){}
+};
+
+console.log("%c🎲 Vida de Aventurero — Dado y Combate v18.1 activos (+0.5s lectura)","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+<script>
+/* ===== PARCHE INTEGRAL v18.2: Dados +0.5s, Audio v8/v10 real, Ranuras v11, Mochila completa, Reputación y Ropa ===== */
+(function(){
+"use strict";
+const wait18=ms=>new Promise(r=>setTimeout(r,(typeof SET!=="undefined"&&!SET.anim)?Math.min(ms,40):ms));
+
+/* 0A. Reparar ranuras persistentes v11 (SLOTS es const, hay que usar Object.assign) */
+try{
+  const rawSlots=localStorage.getItem("vida-aventurero-slots-v1");
+  if(rawSlots&&typeof SLOTS!=="undefined"&&SLOTS){
+    const parsed=JSON.parse(rawSlots);
+    if(parsed&&typeof parsed==="object") Object.assign(SLOTS, parsed);
+  }
+}catch(e){}
+
+/* 0B. Activar Audio v8 (bus/reverb/ambiente) y Música por zonas v10 exponiendo globals en window */
+try{ if(typeof SFX!=="undefined") window.SFX=SFX; }catch(e){}
+try{ if(typeof SET!=="undefined") window.SET=SET; }catch(e){}
+try{ if(typeof MUS!=="undefined") window.MUS=MUS; }catch(e){}
+if(typeof ensureAudio==="function"){
+  const _ea18=ensureAudio;
+  ensureAudio=function(){
+    _ea18();
+    try{
+      if(typeof AC!=="undefined"&&AC) window.AC=AC;
+      if(typeof masterSfx!=="undefined"&&masterSfx) window.masterSfx=masterSfx;
+      if(typeof masterMus!=="undefined"&&masterMus) window.masterMus=masterMus;
+      if(!window.__AUDIO_V8__&&window.AC) _ea18(); // segunda pasada para construir el bus v8 ya con window.AC listo
+    }catch(e){}
+  };
+}
+
+function playSfx(name){
+  try{ if(typeof SFX!=="undefined"&&SFX&&typeof SFX[name]==="function") SFX[name](); }catch(e){}
+}
+
+/* 1. Dado d20 global (window.showD20) con +0.5s de lectura y soporte para 2d20 */
+function diceShowV18(roll,opts){
+  opts=opts||{};
+  return new Promise(function(res){
+    let done=false;
+    function finish(){
+      if(done)return; done=true;
+      try{ const ov=document.getElementById("diceOverlay"); if(ov) ov.classList.remove("show"); }catch(e){}
+      res();
+    }
+    const animOn=(typeof SET==="undefined"||SET.anim);
+    const hold=opts.holdMs||1350;
+    setTimeout(finish, (animOn?580:80)+hold+450);
+
+    try{
+      const ov=document.getElementById("diceOverlay");
+      if(!ov){ finish(); return; }
+      const crit=roll===20, fn=roll===1;
+      let fill="#8c2f1b";
+      if(opts.skin==="enemy") fill="#2c2f3a";
+      else if(opts.skin==="flee") fill="#3e6b2f";
+      else if(opts.skin==="skill"&&typeof S!=="undefined"&&S) fill={guerrero:"#8c2f1b",picaro:"#2a5e32",mago:"#3e2c6b",clerigo:"#a5761f"}[S.cls]||"#8c2f1b";
+
+      const two=Array.isArray(opts.rolls)&&opts.rolls.length===2;
+      const cubeHtml=(id,val)=>`<div class="dice-cube2" id="${id}">
+        <svg viewBox="0 0 100 100"><polygon points="50,3 94,29 94,71 50,97 6,71 6,29" fill="${fill}" stroke="#e9d193" stroke-width="3.2"/><polygon points="50,24 74,66 26,66" fill="none" stroke="#e9d193" stroke-width="2" opacity=".78"/><polygon points="50,24 94,29 74,66" fill="rgba(255,255,255,.12)"/></svg>
+        <span class="dnum">${val}</span></div>`;
+
+      ov.innerHTML=`<div class="dice-wrap">
+        <div style="display:flex;gap:14px;justify-content:center;align-items:center">
+          ${two?(cubeHtml("diceCubeA",opts.rolls[0])+cubeHtml("diceCubeB",opts.rolls[1])):cubeHtml("diceCubeA",roll)}
+        </div>
+        <div class="dice-label">${esc(opts.label||"Tirada de d20")}</div>
+        <div class="dice-break" id="diceBreak">${animOn?"Tirando el dado…":esc(opts.break||("Resultado: "+roll))}</div>
+      </div>`;
+      ov.classList.add("show");
+
+      const cA=document.getElementById("diceCubeA"), cB=document.getElementById("diceCubeB"), brk=document.getElementById("diceBreak");
+      const nA=cA?cA.querySelector(".dnum"):null, nB=cB?cB.querySelector(".dnum"):null;
+
+      if(!animOn){
+        if(cA){ if(crit)cA.classList.add("crit","crit-big"); else if(fn)cA.classList.add("failnat","fumble"); }
+        setTimeout(finish, Math.min(hold, 950));
+        return;
+      }
+
+      playSfx("dice");
+      if(cA) cA.classList.add("rolling");
+      if(cB) cB.classList.add("rolling");
+      const iv=setInterval(function(){
+        if(nA) nA.textContent=Math.floor(Math.random()*20)+1;
+        if(nB) nB.textContent=Math.floor(Math.random()*20)+1;
+      }, 55);
+
+      setTimeout(function(){
+        clearInterval(iv);
+        if(cA){ cA.classList.remove("rolling"); cA.classList.add("snap"); }
+        if(cB){ cB.classList.remove("rolling"); cB.classList.add("snap"); }
+        if(two){
+          if(nA) nA.textContent=opts.rolls[0];
+          if(nB) nB.textContent=opts.rolls[1];
+          const winIdx=(opts.rolls[0]===roll)?0:1;
+          const winEl=winIdx===0?cA:cB, loseEl=winIdx===0?cB:cA;
+          if(winEl){ if(crit)winEl.classList.add("crit","crit-big"); else if(fn)winEl.classList.add("failnat","fumble"); }
+          if(loseEl){ loseEl.style.opacity="0.42"; loseEl.style.transform="scale(0.84)"; }
+        } else {
+          if(nA) nA.textContent=roll;
+          if(cA){ if(crit)cA.classList.add("crit","crit-big"); else if(fn)cA.classList.add("failnat","fumble"); }
+        }
+        if(brk) brk.innerHTML=esc(opts.break||("Resultado: "+roll))+(crit?` · <b>¡20 NATURAL!</b>`:fn?` · <b>1 natural…</b>`:"");
+        if(crit) playSfx("crit");
+        setTimeout(finish, hold);
+      }, 560);
+    }catch(e){ finish(); }
+  });
+}
+window.showD20=diceShowV18;
+
+/* 2. Tiradas de historia/habilidad (+0.5s = 1150ms) */
+window.doCheck=function(stat,dc,opts){
+  opts=opts||{};
+  const hasS=typeof S!=="undefined"&&S;
+  if(hasS){
+    if(S.luck===undefined)S.luck=3;
+    if(S.streak===undefined)S.streak=0;
+    if(!S.flags)S.flags={};
+  }
+  let adv=0;
+  if(opts.advantage) adv=1;
+  else if(opts.disadvantage) adv=-1;
+  else if(hasS&&S.flags.advNext){ adv=1; delete S.flags.advNext; }
+  else if(hasS&&S.flags.fumbleNext){ adv=-1; delete S.flags.fumbleNext; }
+
+  const r1=d20(), r2=d20();
+  let roll=r1, shown=null;
+  if(adv===1){ roll=Math.max(r1,r2); shown=r1+" y "+r2+" → "+roll+" (ventaja)"; }
+  else if(adv===-1){ roll=Math.min(r1,r2); shown=r1+" y "+r2+" → "+roll+" (desventaja)"; }
+
+  let bonus=mod(stat); const extra=[];
+  if(hasS){
+    if(S.flags.bardSong){bonus+=3;extra.push("canción +3");delete S.flags.bardSong;}
+    if(S.flags.bless){bonus+=2;extra.push("bendición +2");S.flags.blessN=(S.flags.blessN||3)-1;if(S.flags.blessN<=0)delete S.flags.bless;}
+    if(S.flags.curse){bonus-=2;extra.push("maldición −2");delete S.flags.curse;}
+    if(S.trait==="erudito"&&stat==="INT"){bonus+=1;extra.push("erudito +1");}
+    if(S.trait==="atleta"&&(stat==="FUE"||stat==="AGI")){bonus+=1;extra.push("atleta +1");}
+    if(S.trait==="negociador"&&stat==="CAR"){bonus+=1;extra.push("negociador +1");}
+    if(S.trait==="suertudo"&&stat==="SUE"){bonus+=1;extra.push("suertudo +1");}
+    if((S.streak||0)>=2){bonus+=2;extra.push("racha +2");}
+    if(S.weather){
+      if(S.weather.id==="tormenta"&&(stat==="FUE"||stat==="AGI")){bonus-=1;extra.push("tormenta −1");}
+      if(S.weather.id==="niebla"){if(stat==="AGI"){bonus-=1;extra.push("niebla −1");} if(stat==="SUE"){bonus+=1;extra.push("niebla +1");}}
+      if(S.weather.id==="sol"&&stat==="CAR"){bonus+=1;extra.push("buen día +1");}
+    }
+    if(S.sanity!==undefined&&S.sanity<30){bonus-=1;extra.push("mente rota −1");}
+    if(S.hunger!==undefined&&S.hunger<=10){bonus-=1;extra.push("hambre −1");}
+  }
+
+  const total=roll+bonus, ok=total>=dc||roll===20;
+  let note="";
+  if(hasS){
+    if(roll===20){ S.luck=Math.min(5,S.luck+1); note=" ¡20 NATURAL! +1 Inspiración."; }
+    if(roll===1){ S.flags.fumbleNext=true; note=" 1 natural… desventaja en la próxima tirada."; }
+    S.streak=ok?0:(S.streak||0)+1;
+  }
+  const brk=`${shown?shown+" · ":""}${roll} ${bonus>=0?"+":""}${bonus} = ${total} contra DC ${dc} · ${ok?"¡ÉXITO!":"FALLO"}${note}`;
+  const html=`<span class="roll-chip ${ok?"ok":"fail"}"><span class="dice-anim">d20</span> ${STATNAME[stat]}: ${shown?shown+" · ":""}${roll} ${bonus>=0?"+":""}${bonus}${extra.length?" ("+extra.join(", ")+")":""} = ${total} contra DC ${dc} · ${ok?"¡ÉXITO!":"FALLO"}${note}</span>`;
+
+  diceShowV18(roll,{skin:opts.skin,label:opts.label||`Tirada de ${STATNAME[stat]}${adv===1?" · ventaja":adv===-1?" · desventaja":""}`,break:brk,holdMs:1150,rolls:shown?[r1,r2]:null});
+  setTimeout(()=>playSfx(ok?"heal":"miss"), 600);
+  return {roll,total,ok,html,advantage:adv};
+};
+
+/* 3. Helpers de combate */
+function stage18(){return document.getElementById("arenaStage");}
+function hero18(){return document.getElementById("fHero");}
+function foe18(){return document.getElementById("fFoe");}
+function pushLog18(t){
+  if(!C)return;
+  C.log.push(t); if(C.log.length>14)C.log.shift();
+  const el=document.querySelector(".clog");
+  if(el){ el.innerHTML=C.log.map(l=>`<p>${l}</p>`).join(""); el.scrollTop=el.scrollHeight; }
+}
+function setLast18(roll,txt,ok,crit){
+  if(!C)return;
+  C.lastRoll=roll; C.lastTxt=txt; C.lastOk=ok; C.lastCrit=crit; C.lastHtml="1";
+  const dl=document.getElementById("diceLastHost");
+  if(dl) dl.innerHTML=`<div class="dice-last ${ok?"ok":"fail"} ${crit?"crit":""}"><span class="d20mini">${roll}</span><span>${esc(txt)}</span></div>`;
+}
+function syncBars18(){
+  if(!C)return;
+  const ep=Math.max(0,C.e.hp/C.e.maxhp*100)+"%", hp=Math.max(0,S.hp/maxHP()*100)+"%";
+  const eb=$("eBarFill"), et=$("eBarTxt"), ff=$("fFoeBar"), fft=$("fFoeTrail"), fh=$("fHeroBar"), fht=$("fHeroTrail");
+  if(eb)eb.style.width=ep;
+  if(et)et.textContent=`PV enemigo ${Math.max(0,C.e.hp)}/${C.e.maxhp}`;
+  if(ff)ff.style.width=ep; if(fft)fft.style.width=ep;
+  if(fh)fh.style.width=hp; if(fht)fht.style.width=hp;
+  updateHUD();
+}
+function floatDmg18(el,txt,cls){
+  if(!el)return;
+  const s=document.createElement("span");
+  s.className="float-num "+(cls||"dmg");
+  s.textContent=txt;
+  s.style.left=(34+Math.random()*24)+"%"; s.style.top="4px";
+  el.appendChild(s); setTimeout(()=>s.remove(),1100);
+}
+function fx18(kind,toFoe,color){
+  const st=stage18(); if(!st||(typeof SET!=="undefined"&&!SET.anim))return;
+  let fl=st.querySelector(".fx-layer");
+  if(!fl){ fl=document.createElement("div"); fl.className="fx-layer"; st.appendChild(fl); }
+  const d=document.createElement("div");
+  if(kind==="arco"){
+    d.className="fx-arrow";
+    d.innerHTML=`<svg viewBox="0 0 52 14"><line x1="2" y1="7" x2="42" y2="7" stroke="#e9d193" stroke-width="2.5"/><polygon points="40,2 51,7 40,12" fill="#fff"/></svg>`;
+    fl.appendChild(d); setTimeout(()=>d.remove(),420);
+  } else if(kind==="magic"){
+    d.className="fx-bolt";
+    fl.appendChild(d); setTimeout(()=>d.remove(),420);
+  } else if(kind==="holy"){
+    d.className="fx-holy";
+    fl.appendChild(d); setTimeout(()=>d.remove(),650);
+  } else if(kind==="shock"){
+    d.className="fx-shockwave"; d.style.left="78%"; d.style.top="52%";
+    fl.appendChild(d); setTimeout(()=>d.remove(),520);
+  } else {
+    d.className="fx-slash "+(toFoe?"to-foe":"to-hero");
+    d.innerHTML=`<svg viewBox="0 0 110 90"><path d="M12 72 Q58 8 98 22" fill="none" stroke="${color||"#fff5c0"}" stroke-width="7" stroke-linecap="round"/><path d="M20 78 Q62 20 96 34" fill="none" stroke="#ff9d42" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg>`;
+    fl.appendChild(d); setTimeout(()=>d.remove(),420);
+  }
+}
+function impactJuice18(crit){
+  const st=stage18(); if(!st||(typeof SET!=="undefined"&&!SET.anim))return;
+  if(crit){ st.classList.add("crit-flash"); setTimeout(()=>st.classList.remove("crit-flash"),520); }
+  st.classList.add("hit-stop");
+  setTimeout(()=>{
+    st.classList.remove("hit-stop");
+    st.classList.remove("arena-shake"); void st.offsetWidth; st.classList.add("arena-shake");
+    setTimeout(()=>st.classList.remove("arena-shake"),360);
+  },90);
+}
+
+async function strikeFoe18(dmg,txt,crit,fxKind){
+  const w=weaponObj(), cat=w.cat||"espada", rar=w.rarity||"comun";
+  let bDmg=0, extra="";
+  if(cat==="espada") bDmg+=2;
+  if(cat==="lanza"&&(C.round||1)===1){ bDmg+=4; extra=" Tu lanza aprovecha el alcance."; }
+  if(cat==="hacha"&&crit){ bDmg+=Math.floor(dmg*.5); extra=" El hacha hace el crítico devastador."; }
+  if(cat==="daga"&&Math.random()<.5){ bDmg+=rnd(2,4); extra=" La daga envenena la herida."; }
+  if(cat==="arco"&&Math.random()<.25){ bDmg+=Math.floor(dmg*.4); extra=" ¡Segunda flecha por sorpresa!"; }
+  if(rar==="raro") bDmg+=2;
+  if(rar==="epico") bDmg+=4;
+  if(rar==="legendario"){ bDmg+=7; S.hp=Math.min(maxHP(),S.hp+2); extra+=" El arma legendaria te devuelve 2 PV."; }
+  if(cat==="baston") S.mp=Math.min(maxMP(),S.mp+2);
+  if(cat==="maza"&&Math.random()<.3){ C.stunned=true; extra+=" ¡Aturdes al enemigo!"; }
+  if(bDmg>0){ dmg+=bDmg; txt+=` <span class="fx gold">(+${bDmg} por tu ${esc(w.name)})</span>`; }
+  if(extra) txt+=extra;
+
+  C.e.hp-=dmg; pushLog18(txt); syncBars18();
+  const f=foe18();
+  if(fxKind==="arco"){ fx18("arco",true); await wait18(200); }
+  else if(fxKind==="magic"){ fx18("magic",true); await wait18(240); }
+  else if(fxKind==="holy"){ fx18("holy",true); }
+  else { fx18("slash",true,crit?"#ffe66d":"#fff5c0"); }
+
+  if(f){ f.classList.remove("got-hit"); void f.offsetWidth; f.classList.add("got-hit"); floatDmg18(f,(crit?"¡CRÍT! ":"−")+dmg,crit?"crit":"dmg"); }
+  if(crit) fx18("shock");
+  impactJuice18(crit); playSfx(crit?"crit":"hit");
+  await wait18(380);
+
+  if(C.e.hp>0&&S.companion&&S.companion.kind==="fire"){
+    const fd=rnd(2,5); C.e.hp-=fd; pushLog18(`<b>${esc(S.companion.name)}</b> escupe fuego: ${fd} de daño extra.`);
+    syncBars18(); if(f)floatDmg18(f,"−"+fd,"dmg"); await wait18(260);
+  }
+  if(C.e.hp>0&&S.ally){
+    const ad=rnd(3,6); C.e.hp-=ad; pushLog18(`<b>${esc(S.ally.name)}</b> apoya el ataque: ${ad} de daño.`);
+    syncBars18(); if(f)floatDmg18(f,"−"+ad,"dmg"); await wait18(260);
+  }
+  if(C.e.hp<=0){
+    if(f)f.classList.add("dead");
+    await wait18(580);
+    winCombat(); return true;
+  }
+  return false;
+}
+
+async function enemyTurn18(){
+  if(!C||C.over)return;
+  const e=C.e;
+  if(C.stunned){
+    C.stunned=false;
+    pushLog18(`<b>${esc(e.name)}</b> está aturdido y pierde su turno.`);
+    floatDmg18(foe18(),"¡Aturdido!","miss");
+    await wait18(420); C.round=(C.round||1)+1; return;
+  }
+  let need=11+armorObj().def+mod("AGI");
+  if(S.companion&&S.companion.kind==="dodge") need+=2;
+  const eroll=d20(), ebonus=Math.floor(e.atk*0.6), etotal=eroll+ebonus, hit=etotal>=need||eroll===20;
+
+  await diceShowV18(eroll,{skin:"enemy",label:`Ataque de ${e.name}`,break:`${eroll} + ${ebonus} = ${etotal} contra tu defensa ${need} · ${hit?"Te alcanza":"Falla"}`,holdMs:1250});
+  setLast18(eroll,`Enemigo: ${eroll} + ${ebonus} = ${etotal} vs tu defensa ${need} · ${hit?"te golpea":"falla"}`,!hit,false);
+
+  const f=foe18(), h=hero18();
+  if(f){ f.classList.add("windup-f"); await wait18(110); f.classList.remove("windup-f"); f.classList.add("lunge-f"); }
+  await wait18(150);
+
+  if(hit){
+    const dmg=Math.max(1,e.atk+rnd(0,3)-armorObj().def); S.hp-=dmg;
+    fx18("slash",false,"#ff8a6b");
+    pushLog18(`<b>${esc(e.name)}</b> te golpea (${eroll}): <span class="fx bad">−${dmg} PV</span>.`);
+    if(h){ h.classList.remove("got-hit"); void h.offsetWidth; h.classList.add("got-hit"); floatDmg18(h,"−"+dmg,"hurt"); }
+    impactJuice18(false); playSfx("hit"); syncBars18();
+    await wait18(340); if(f)f.classList.remove("lunge-f");
+    if(S.hp<=0){ loseCombat(); return; }
+  } else {
+    if(h){ h.classList.remove("dodging"); void h.offsetWidth; h.classList.add("dodging"); floatDmg18(h,"¡Esquiva!","miss"); }
+    pushLog18(`<b>${esc(e.name)}</b> ataca (${eroll}) y lo esquivas por un palmo.`);
+    playSfx("miss");
+    await wait18(320); if(f)f.classList.remove("lunge-f");
+  }
+  C.round=(C.round||1)+1;
+}
+
+/* 4. Acciones de combate sincronizadas */
+window.playerAttack=async function(){
+  if(!C||C.over||C.busy)return;
+  C.busy=true;
+  document.querySelectorAll(".combat-grid button").forEach(b=>b.disabled=true);
+  try{
+    if(S.luck===undefined)S.luck=3;
+    if(S.streak===undefined)S.streak=0;
+    if(!S.flags)S.flags={};
+    const stat=atkStat(), w=weaponObj(), cat=w.cat||"espada";
+    let r1=d20(), r2=d20(), roll=r1, shown=null;
+    if(S.flags.advNext){ roll=Math.max(r1,r2); shown=r1+" y "+r2+" → "+roll+" (ventaja)"; delete S.flags.advNext; }
+    let rerolled=false;
+    if(roll===1&&S.trait==="suertudo"&&S.flags.rerollDay!==S.day){ S.flags.rerollDay=S.day; rerolled=true; roll=d20(); }
+
+    let bonus=mod(stat)+Math.floor(w.dmg/3);
+    if((S.streak||0)>=2) bonus+=2;
+    const total=roll+bonus, crit=roll===20, fumble=roll===1;
+    const hit=!fumble&&(total>=C.e.def||crit);
+
+    await diceShowV18(roll,{
+      label:`Tu ataque con ${w.name}${shown?" · ventaja":rerolled?" · ¡Suerte repitió el 1!":""}`,
+      break:`${shown?shown+" · ":""}${roll} ${bonus>=0?"+":""}${bonus} = ${total} contra Defensa ${C.e.def} · ${crit?"¡CRÍTICO!":fumble?"1 natural…":hit?"¡Impacta!":"Falla"}`,
+      holdMs:1400,
+      rolls:shown?[r1,r2]:null
+    });
+    setLast18(roll,`Tu ataque: ${roll} ${bonus>=0?"+":""}${bonus} = ${total} vs Defensa ${C.e.def} · ${crit?"¡CRÍTICO!":hit?"impacta":"falla"}`,hit,crit);
+
+    const h=hero18(), f=foe18();
+    if(h&&cat!=="arco"){ h.classList.add("windup-h"); await wait18(100); h.classList.remove("windup-h"); h.classList.add("lunge-h"); }
+    else if(h){ h.classList.add("windup-h"); await wait18(110); h.classList.remove("windup-h"); }
+    await wait18(130);
+
+    if(fumble){
+      S.streak=(S.streak||0)+1; S.luck=Math.min(5,S.luck+1); S.flags.fumbleNext=true;
+      pushLog18("Tiras un <b>1 natural</b>. Tropiezas de forma espectacular y no das ni al aire. +1 Inspiración.");
+      if(f) floatDmg18(f,"¡Pifia!","miss");
+      playSfx("miss");
+      await wait18(300); if(h)h.classList.remove("lunge-h");
+    } else if(hit){
+      if(crit){ S.luck=Math.min(5,S.luck+1); S.flags.advNext=true; }
+      S.streak=0;
+      let dmg=w.dmg+Math.max(0,mod(stat))+rnd(0,3); if(crit)dmg*=2;
+      const dead=await strikeFoe18(dmg,`Atacas (${roll}) e impactas${crit?" ¡CRÍTICO!":""}: <b>${dmg} de daño</b>.`,crit,cat==="arco"?"arco":"slash");
+      if(h) h.classList.remove("lunge-h");
+      if(dead) return;
+    } else {
+      S.streak=(S.streak||0)+1;
+      if(f){ f.classList.remove("dodging"); void f.offsetWidth; f.classList.add("dodging"); floatDmg18(f,"¡Falla!","miss"); }
+      pushLog18(`Atacas (${roll} contra defensa ${C.e.def}) y fallas por un palmo.${S.streak>=2?" Llevas "+S.streak+" fallos: +2 en tu próxima tirada.":""}`);
+      playSfx("miss");
+      await wait18(300); if(h)h.classList.remove("lunge-h");
+    }
+
+    await enemyTurn18();
+  }catch(err){
+    console.error("Combate v18:",err);
+    pushLog18("El combate se reacomodó solo.");
+  }finally{
+    if(C) C.busy=false;
+    if(C&&!C.over) renderCombat();
+  }
+};
+
+window.useSkill=async function(){
+  if(!C||C.over||C.busy)return;
+  const cost=(S.cls==="mago"||S.cls==="clerigo")?5:4;
+  if(S.mp<cost)return;
+  C.busy=true;
+  document.querySelectorAll(".combat-grid button").forEach(b=>b.disabled=true);
+  try{
+    S.mp-=cost; updateHUD();
+    const roll=d20();
+    await diceShowV18(roll,{skin:"skill",label:`Canalizas: ${CLASSES[S.cls].skill}`,break:`d20 = ${roll} · ¡habilidad desatada!`,holdMs:1200});
+    setLast18(roll,`${CLASSES[S.cls].skill}: d20 = ${roll}`,true,roll===20);
+
+    const h=hero18();
+    if(h){ h.classList.add("casting"); setTimeout(()=>h.classList.remove("casting"),560); }
+    playSfx("magic");
+    await wait18(190);
+
+    let dead=false;
+    if(S.cls==="guerrero"){
+      if(h)h.classList.add("lunge-h");
+      const dmg=Math.floor(weaponObj().dmg*1.8)+Math.max(0,mod("FUE"))+rnd(1,4);
+      dead=await strikeFoe18(dmg,`<b>Golpe brutal:</b> descargas todo tu peso… ¡<b>${dmg} de daño</b>!`,roll===20,"slash");
+      if(h)h.classList.remove("lunge-h");
+    } else if(S.cls==="picaro"){
+      if(h)h.classList.add("lunge-h");
+      const dmg=weaponObj().dmg+Math.max(0,mod("AGI"))+rnd(3,7);
+      dead=await strikeFoe18(dmg,`<b>Puñalada sombría:</b> apareces donde no miraba. <b>${dmg} de daño</b> seguro.`,roll===20,"slash");
+      if(h)h.classList.remove("lunge-h");
+    } else if(S.cls==="mago"){
+      const dmg=rnd(10,16)+Math.max(0,mod("INT"))+(S.lvl>10?6:0);
+      dead=await strikeFoe18(dmg,`<b>Bola de fuego:</b> el aire arde. <b>${dmg} de daño</b> que ignora defensas.`,roll===20,"magic");
+    } else {
+      const dmg=rnd(6,10)+Math.max(0,mod("CAR")), heal=rnd(5,9);
+      S.hp=Math.min(maxHP(),S.hp+heal);
+      if(h)floatDmg18(h,"+"+heal,"heal");
+      dead=await strikeFoe18(dmg,`<b>Luz sagrada:</b> <b>${dmg} de daño</b> al enemigo y te curas ${heal} PV.`,roll===20,"holy");
+    }
+    if(dead) return;
+    await enemyTurn18();
+  }finally{
+    if(C) C.busy=false;
+    if(C&&!C.over) renderCombat();
+  }
+};
+
+window.usePotion=async function(){
+  if(!C||C.over||C.busy)return;
+  C.busy=true;
+  document.querySelectorAll(".combat-grid button").forEach(b=>b.disabled=true);
+  try{
+    let healed=0;
+    if((S.items.pocion||0)>0){S.items.pocion--;healed=18;pushLog18(`Bebes una poción: <b>+18 PV</b>.`);}
+    else if((S.items.pocion_m||0)>0){S.items.pocion_m--;healed=40;pushLog18(`Bebes una poción mayor: <b>+40 PV</b>.`);}
+    else if((S.items.pocion_x||0)>0){S.items.pocion_x--;healed=80;pushLog18(`Bebes una poción suprema: <b>+80 PV</b>.`);}
+    if(healed){
+      S.hp=Math.min(maxHP(),S.hp+healed);
+      const h=hero18();
+      if(h){h.classList.add("healing");setTimeout(()=>h.classList.remove("healing"),700);floatDmg18(h,"+"+healed,"heal");}
+      playSfx("potion");
+      syncBars18();
+    }
+    await wait18(520);
+    await enemyTurn18();
+  }finally{
+    if(C) C.busy=false;
+    if(C&&!C.over) renderCombat();
+  }
+};
+
+window.tryFlee=async function(){
+  if(!C||C.over||C.busy)return;
+  C.busy=true;
+  document.querySelectorAll(".combat-grid button").forEach(b=>b.disabled=true);
+  try{
+    const r=doCheck("AGI",11,{skin:"flee"});
+    setLast18(r.roll,`Huida: ${r.total} contra DC 11 · ${r.ok?"escapas":"te cortan el paso"}`,r.ok,false);
+    await wait18(1760);
+    if(r.ok){
+      pendingNotes.push(r.html+`<p><span class="fx good">Escapas por los pelos. El camino te da otra oportunidad.</span></p>`);
+      C=null; fx.day(1); homeScene(); return;
+    }
+    pushLog18(`Intentas huir (${r.total} contra DC 11) y te corta el paso.`);
+    await enemyTurn18();
+  }finally{
+    if(C) C.busy=false;
+    if(C&&!C.over) renderCombat();
+  }
+};
+
+/* 5. Restaurar reputación al completar misiones (+3 Gremio, +2 Pueblo) */
+if(typeof completeMission==="function"){
+  const _cm18=completeMission;
+  completeMission=function(mid){
+    if(typeof S!=="undefined"&&S){
+      if(!S.rep)S.rep={gremio:10,pueblo:10,templo:5,puerto:0,sombras:0};
+      S.rep.gremio=Math.min(100,(S.rep.gremio||0)+3);
+      S.rep.pueblo=Math.min(100,(S.rep.pueblo||0)+2);
+      if(S.rep.gremio>=60||S.rep.pueblo>=60) unlock("c12");
+    }
+    return _cm18(mid);
+  };
+}
+
+/* 6. Mochila reparada: todos los objetos usables + nombres completos en español */
+const BAG_ICONS={
+  oro:"<svg viewBox='0 0 24 24' fill='none' stroke='#d9a83f' stroke-width='1.8'><circle cx='12' cy='12' r='8' fill='#d9a83f'/><circle cx='12' cy='12' r='4.5' fill='none' stroke='#7a5230'/><path d='M12 9.5v5M9.8 11h4.4' stroke='#7a5230'/></svg>",
+  espada:"<svg viewBox='0 0 24 24' fill='none' stroke='#dce3ec' stroke-width='1.8'><path d='M5 19L17.5 6.5M14 3l7 7-3.5 1L14 7.5 14 3zM5 19l-2 2'/></svg>",
+  armadura:"<svg viewBox='0 0 24 24' fill='none' stroke='#8a94a6' stroke-width='1.8'><path d='M12 3l7 2.5V11c0 5-3 8-7 10-4-2-7-5-7-10V5.5L12 3z'/></svg>",
+  pocion:"<svg viewBox='0 0 24 24' fill='none' stroke='#c8552f' stroke-width='1.8'><path d='M10 3h4M11 3v5l-4 6a4 4 0 0 0 3.5 6h3a4 4 0 0 0 3.5-6l-4-6V3'/><path d='M8 14h8' stroke='#e07a9a'/></svg>",
+  elixir:"<svg viewBox='0 0 24 24' fill='none' stroke='#4f96e8' stroke-width='1.8'><path d='M10 3h4M11 3v5l-4 6a4 4 0 0 0 3.5 6h3a4 4 0 0 0 3.5-6l-4-6V3'/><path d='M8 14h8' stroke='#7fb2d9'/></svg>",
+  comida:"<svg viewBox='0 0 24 24' fill='none' stroke='#c8552f' stroke-width='1.8'><path d='M4 12a8 8 0 0 0 16 0H4z'/><path d='M9 12V6M15 12V6' stroke='#7a5230'/></svg>",
+  incienso:"<svg viewBox='0 0 24 24' fill='none' stroke='#b56bf2' stroke-width='1.8'><path d='M7 19h10M12 19v-7M12 8c0-2 2-2 2-4M9 10c0-1.5 1.5-2 1.5-3.5'/></svg>",
+  flor:"<svg viewBox='0 0 24 24' fill='none' stroke='#e07a9a' stroke-width='1.8'><circle cx='12' cy='8' r='3'/><circle cx='8' cy='12' r='3'/><circle cx='16' cy='12' r='3'/><circle cx='12' cy='12' r='2.5' fill='#d9a83f'/><path d='M12 15v6' stroke='#2e7d4f'/></svg>",
+  anillo:"<svg viewBox='0 0 24 24' fill='none' stroke='#d9a83f' stroke-width='1.8'><circle cx='12' cy='14' r='6'/><path d='M12 8l2-3 2 3-2 1z' fill='#7fb2d9'/></svg>",
+  amuleto:"<svg viewBox='0 0 24 24' fill='none' stroke='#d9a83f' stroke-width='1.8'><circle cx='12' cy='13' r='5' fill='#7fb2d9'/><path d='M8 5l4 3 4-3'/></svg>",
+  objeto:"<svg viewBox='0 0 24 24' fill='none' stroke='#a5761f' stroke-width='1.8'><path d='M6 8h12l-1 13H7L6 8z'/><path d='M9 8V6a3 3 0 0 1 6 0v2'/></svg>"
+};
+window.v14UseItem=function(id){
+  if(!S||!S.items||!(S.items[id]>0)) return;
+  if(S.hunger===undefined) S.hunger=80;
+  if(S.sanity===undefined) S.sanity=100;
+  if(id==="pocion"){ S.items.pocion--; S.hp=Math.min(maxHP(),S.hp+18); playSfx("heal"); toastMsg("Poción de vida","+18 PV."); }
+  else if(id==="pocion_m"){ S.items.pocion_m--; S.hp=Math.min(maxHP(),S.hp+40); playSfx("heal"); toastMsg("Poción mayor","+40 PV."); }
+  else if(id==="pocion_x"){ S.items.pocion_x--; S.hp=Math.min(maxHP(),S.hp+80); playSfx("heal"); toastMsg("Poción suprema","+80 PV."); }
+  else if(id==="elixir"){ S.items.elixir--; S.mp=Math.min(maxMP(),S.mp+12); playSfx("magic"); toastMsg("Elixir de maná","+12 PM."); }
+  else if(id==="racion"){ S.items.racion--; S.hunger=Math.min(100,S.hunger+45); playSfx("heal"); toastMsg("Ración de viaje","Hambre +45 ("+S.hunger+"/100)."); }
+  else if(id==="guiso"){ S.items.guiso--; S.hunger=Math.min(100,S.hunger+80); S.sanity=Math.min(100,S.sanity+4); playSfx("heal"); toastMsg("Guiso portátil","Hambre +80 · Cordura +4."); }
+  else if(id==="incienso"){ S.items.incienso--; S.sanity=Math.min(100,S.sanity+18); playSfx("heal"); toastMsg("Incienso del templo","Cordura +18 ("+S.sanity+"/100)."); }
+  else if(id==="elixir_cordura"){ S.items.elixir_cordura--; S.sanity=Math.min(100,S.sanity+40); playSfx("heal"); toastMsg("Elixir de cordura","Cordura +40 ("+S.sanity+"/100)."); }
+  updateHUD();
+  bagSheet();
+};
+window.bagSheet=function(){
+  if(!S) return;
+  if(S.luck===undefined) S.luck=3;
+  if(!S.look) S.look={skin:"claro",hair:"corto",hairColor:"castano",eyes:"cafe",outfit:"viajero",accessory:"ninguno"};
+  const names={
+    pocion:"Poción de vida (+18 PV)",pocion_m:"Poción mayor (+40 PV)",pocion_x:"Poción suprema (+80 PV)",
+    elixir:"Elixir de maná (+12 PM)",elixir_cordura:"Elixir de cordura (+40)",incienso:"Incienso (+18 cordura)",
+    racion:"Ración (+45 hambre)",guiso:"Guiso (+80 hambre, +4 cordura)",pastel:"Pastel de miel",
+    flor:"Ramo de flores",anillo:"Anillo de plata",amuleto:"Amuleto de la suerte",
+    bomba:"Bomba alquímica",mapa_tesoro:"Mapa del tesoro",olvido:"Botella de olvido",
+    botin_comun:"Botín común (15 oro)",botin_raro:"Botín raro (60 oro)",botin_epico:"Botín épico (180 oro)"
+  };
+  const outfitNames={viajero:"Ropa de viajero",bosque:"Verde del bosque",vino:"Vino noble",sombra:"Sombra nocturna",luz:"Blanco del Alba"};
+  const iconOf=id=>{
+    if(id==="pocion"||id==="pocion_m"||id==="pocion_x") return BAG_ICONS.pocion;
+    if(id==="elixir"||id==="elixir_cordura"||id==="olvido") return BAG_ICONS.elixir;
+    if(id==="incienso") return BAG_ICONS.incienso;
+    if(id==="racion"||id==="guiso"||id==="pastel") return BAG_ICONS.comida;
+    if(id==="flor") return BAG_ICONS.flor;
+    if(id==="anillo") return BAG_ICONS.anillo;
+    if(id==="amuleto") return BAG_ICONS.amuleto;
+    return BAG_ICONS.objeto;
+  };
+  const catOf=id=>{
+    if(["pocion","pocion_m","pocion_x","elixir","elixir_cordura","incienso"].includes(id)) return "Pociones y mente";
+    if(["racion","guiso","pastel"].includes(id)) return "Comida";
+    if(["flor","anillo","amuleto","mapa_tesoro","bomba","olvido"].includes(id)) return "Objetos";
+    return "Botín vendible";
+  };
+  const usableIds=["pocion","pocion_m","pocion_x","elixir","racion","guiso","incienso","elixir_cordura"];
+  const cats={};
+  Object.keys(S.items||{}).filter(id=>S.items[id]>0).forEach(id=>{
+    const c=catOf(id); (cats[c]=cats[c]||[]).push(id);
+  });
+  let html=`<h3>Mochila</h3>
+    <div class="v14-grid">
+      <div class="v14-cell">${BAG_ICONS.oro}<b>Oro</b><small>${S.gold} monedas</small></div>
+      <div class="v14-cell">${BAG_ICONS.espada}<b>${esc(weaponObj().name)}</b><small>Arma · daño ${weaponObj().dmg}</small></div>
+      <div class="v14-cell">${BAG_ICONS.armadura}<b>${esc(armorObj().name)}</b><small>Armadura · def. +${armorObj().def}</small></div>
+    </div>
+    <p class="flavor" style="margin:0 0 6px">Inspiración: ${S.luck} · Ropa: ${esc(outfitNames[S.look.outfit]||S.look.outfit)}</p>`;
+  ["Pociones y mente","Comida","Objetos","Botín vendible"].forEach(c=>{
+    if(!cats[c]) return;
+    html+=`<div class="v14-cat">${c}</div><div class="v14-grid">`+cats[c].map(id=>{
+      const canUse=usableIds.includes(id);
+      return `<div class="v14-cell"><span class="v14-qty">×${S.items[id]}</span>${iconOf(id)}<b>${esc(names[id]||id)}</b>${canUse?`<br><button class="mini-btn" onclick="v14UseItem('${id}')">Usar</button>`:""}</div>`;
+    }).join("")+`</div>`;
+  });
+  if(!Object.keys(cats).length) html+=`<p>No llevas consumibles. El mercado de Piedralta te espera.</p>`;
+  html+=`<button class="big-btn ghost" onclick="closeSheet()">Cerrar</button>`;
+  openSheet(html);
+};
+
+/* 7. Selector de ropa funcional dentro de la Ficha del Personaje */
+if(typeof charSheet==="function"){
+  const _char18=charSheet;
+  charSheet=function(){
+    _char18();
+    try{
+      const p=$("sheetPanel"); if(!p||!S||!S.look) return;
+      if(p.querySelector("#v18OutfitPick")) return;
+      const outfits={viajero:["Ropa de viajero","#7a5230"],bosque:["Verde del bosque","#3e6b2f"],vino:["Vino noble","#7c2233"],sombra:["Sombra nocturna","#2c2f3a"],luz:["Blanco del Alba","#e8ddc2"]};
+      const d=document.createElement("div"); d.id="v18OutfitPick";
+      d.innerHTML=`<div class="v14-cat">Cambiar ropa</div><div class="v14-outfit">${Object.keys(outfits).map(k=>`<button data-o18="${k}" class="${S.look.outfit===k?"sel":""}"><span class="sw" style="background:${outfits[k][1]}"></span>${esc(outfits[k][0])}</button>`).join("")}</div>`;
+      p.appendChild(d);
+      d.querySelectorAll("[data-o18]").forEach(b=>b.addEventListener("click",()=>{ S.look.outfit=b.dataset.o18; charSheet(); }));
+    }catch(e){}
+  };
+}
+
+/* 8. Limpiar texto duplicado de Inspiración y neutralizar canvas/sprite fantasma de v6 */
+const _rc18=renderCombat;
+renderCombat=function(){
+  try{
+    document.querySelectorAll(".scene-body > p.flavor").forEach(p=>{
+      if(p.textContent.indexOf("Inspiración:")!==-1) p.remove();
+    });
+  }catch(e){}
+  _rc18();
+};
+const _rs18=renderScene;
+renderScene=function(o){
+  _rs18(o);
+  try{
+    const artEl=document.querySelector(".scene-art");
+    if(artEl){
+      if(!artEl.querySelector(".scene-bg-anim")) artEl.insertAdjacentHTML("beforeend",'<div class="scene-bg-anim" style="display:none" aria-hidden="true"></div>');
+      if(!document.querySelector(".hero-sprite")) artEl.insertAdjacentHTML("beforeend",'<div class="hero-sprite" style="display:none" aria-hidden="true"></div>');
+    }
+  }catch(e){}
+};
+
+console.log("%c✨ Vida de Aventurero — v18.2 integral activa (Audio v8, Zonas v10, Ranuras v11, Mochila, Reputación y Dado +0.5s)","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 </body>

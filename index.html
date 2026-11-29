@@ -863,7 +863,7 @@ function marketScene(){
   WEAPONS.slice(1).forEach(w=>{const own=S.weapon===w.id;const weaker=weaponObj().dmg>=w.dmg;
     ch.push({t:`${w.name} · ${w.price} oro`,sub:own?"Ya la llevas equipada":`Daño ${w.dmg} (la tuya: ${weaponObj().dmg})`,disabled:own||S.gold<w.price,fn:()=>{fx.gold(-w.price);S.weapon=w.id;pendingNotes.push(`<span class="fx gold">Equipas: ${esc(w.name)}.</span>`);marketScene();}});});
   ARMORS.slice(1).forEach(a=>{const own=S.armor===a.id;
-    ch.push({t:`${a.name} · ${a.price} oro`,sub:own?"Ya la llevas puesta":`Defensa +${a.def} (la tuya: +${armorObj().def})`,disabled:own||S.gold<w.price,fn:()=>{fx.gold(-a.price);S.armor=a.id;pendingNotes.push(`<span class="fx gold">Te pones: ${esc(a.name)}.</span>`);marketScene();}});});
+    ch.push({t:`${a.name} · ${a.price} oro`,sub:own?"Ya la llevas puesta":`Defensa +${a.def} (la tuya: +${armorObj().def})`,disabled:own||S.gold<a.price,fn:()=>{fx.gold(-a.price);S.armor=a.id;pendingNotes.push(`<span class="fx gold">Te pones: ${esc(a.name)}.</span>`);marketScene();}});});
   SHOP_ITEMS.forEach(it=>{const amuletDone=it.id==="amuleto"&&(S.items.amuleto||0)>0;ch.push({t:`${it.name} · ${it.price} oro`,sub:amuletDone?"Ya tienes uno: equípalo en tu Mochila (+2 Suerte mientras lo lleves)":`${it.desc} Tienes: ${S.items[it.id]||0}`,disabled:S.gold<it.price||amuletDone,fn:()=>{fx.gold(-it.price);fx.addItem(it.id);if(it.id==="amuleto"){pendingNotes.push(`<span class="fx gold">Amuleto de la suerte en tu mochila. Equípalo ahí para ganar +2 Suerte mientras lo lleves.</span>`);}marketScene();}});});
   ch.unshift({t:"Salir del mercado",fn:townScene});
   renderScene({cap:"Mercado",art:"mercado",title:"Mercado de Piedralta",html:`<p>La tendera, una enana llamada Bruna, golpea el mostrador: <span class="flavor">«Mira, toca, pero paga. El héroe muerto no me sirve de cliente.»</span> Llevas <b>${S.gold} de oro</b>.</p>`,choices:ch});
@@ -1660,7 +1660,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.5 · 50 capítulos · v23.5</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.6 · 50 capítulos · v23.6</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -2098,7 +2098,6 @@ startCombat=function(enemyId,opts){
   opts=opts||{}; ensureSys();
   const base=ENEMIES[enemyId]; if(!base){homeScene();return;}
   const e={id:enemyId,name:base.name,hp:base.hp,atk:base.atk,def:base.def,xp:base.xp,gold:base.gold,art:base.art};
-  if(opts.enemyMod&&opts.enemyMod.hp)e.hp=Math.max(5,e.hp+opts.enemyMod.hp);
   if(S.lvl>4){ e.hp+=Math.min(120,(S.lvl-4)*5); e.atk+=Math.min(5,Math.floor((S.lvl-4)/3)); }
   if(opts.hpMul)e.hp=Math.floor(e.hp*opts.hpMul);
   if(opts.atkAdd)e.atk+=opts.atkAdd;
@@ -10754,6 +10753,7 @@ startCombat=function(enemyId,opts){
     C.e.def+=Math.min(6,Math.floor((lvl-1)/3));
   }
   C.e.maxhp=C.e.hp;
+  if(opts.enemyMod&&opts.enemyMod.hp){ C.e.hp=Math.max(5,C.e.hp+opts.enemyMod.hp); }
   const st=stage21(); if(st) st.dataset.eid=String(C.e.id+"_"+C.e.maxhp);
   bars21();
 };

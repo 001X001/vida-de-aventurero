@@ -1658,7 +1658,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v20 · 50 capítulos · v20</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v21 · 50 capítulos · v21</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -9781,6 +9781,1174 @@ window.tryFlee=async function(){
 };
 
 console.log("%c⚔️ Vida de Aventurero — v20.1 activo (Vestimenta fija + Combate equilibrado + Dado completo)","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
+<style>
+/* ===== ESTILOS v21: Creador fijo, NPCs en escenario, Bestiario y Dificultad ===== */
+body.in-creator .scene{overflow:visible!important}
+body.in-creator .scene-art{border-radius:var(--radius) var(--radius) 0 0}
+
+.cc-sticky{
+  position:sticky;top:8px;z-index:25;
+  display:flex;align-items:center;gap:10px;
+  background:color-mix(in srgb, var(--surface) 95%, transparent);
+  backdrop-filter:blur(10px);
+  border:2px solid var(--gold);border-radius:14px;
+  padding:8px 10px;margin:0 0 14px;
+  box-shadow:0 8px 24px rgba(0,0,0,.26);
+}
+.cc-stage{
+  display:flex;align-items:center;gap:6px;flex:none;
+  background:radial-gradient(circle at 50% 60%,var(--surface2),var(--bg2));
+  border:1px solid var(--line);border-radius:11px;padding:4px 6px;
+}
+.cc-body-box{width:76px;height:82px;display:flex;align-items:center;justify-content:center}
+.cc-body-box svg{width:76px;height:82px;animation:ccBreathe 3.2s ease-in-out infinite;filter:drop-shadow(0 4px 6px rgba(0,0,0,.3))}
+@keyframes ccBreathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.cc-face-box{width:54px;height:54px;flex:none}
+.cc-face-box svg{width:54px;height:54px}
+.cc-meta{flex:1;min-width:0}
+.cc-meta b{display:block;font-family:Cinzel,serif;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc-meta small{display:block;color:var(--ink-soft);font-weight:700;font-size:12px;line-height:1.25;margin-top:2px}
+.cc-rand{
+  margin-top:5px;min-height:32px!important;padding:4px 10px;border-radius:8px;
+  border:1.5px solid var(--gold);background:color-mix(in srgb,var(--gold-soft) 30%,transparent);
+  color:var(--ink);font-weight:800;font-size:12px;cursor:pointer;
+}
+.cc-rand:active{transform:scale(.96)}
+.cc-subbox{border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:10px 12px;margin-top:10px}
+.cc-subbox .step-title:first-child{margin-top:2px!important}
+.look-opt .sw{box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+
+/* Escenario con NPC y Héroe dialogando */
+.scene-art.has-npc{height:224px}
+.scene-art.has-npc>svg{
+  position:absolute!important;left:12px;top:10px;
+  width:46px!important;height:46px!important;padding:9px!important;
+  animation:none!important;opacity:.92;
+}
+.stage-cast{
+  position:absolute;inset:0;z-index:3;pointer-events:none;
+  display:flex;align-items:flex-end;justify-content:space-between;
+  padding:0 12% 16px;
+}
+.stage-actor{position:relative;display:flex;flex-direction:column;align-items:center}
+.stage-actor svg{width:94px;height:98px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));animation:actorIdle 3.4s ease-in-out infinite}
+.stage-actor.npc svg{transform:scaleX(-1);animation-delay:-1.4s}
+@keyframes actorIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.stage-actor.npc svg{animation-name:actorIdleFlip}
+@keyframes actorIdleFlip{0%,100%{transform:scaleX(-1) translateY(0)}50%{transform:scaleX(-1) translateY(-4px)}}
+.stage-tag{
+  margin-top:-4px;padding:2px 8px;border-radius:99px;
+  background:rgba(20,12,4,.74);border:1px solid color-mix(in srgb,var(--gold) 75%,#fff);
+  color:#fff7ea;font-family:Cinzel,serif;font-size:11px;font-weight:800;
+  white-space:nowrap;text-shadow:0 1px 3px #000;
+}
+.npc-banner{
+  display:flex;gap:10px;align-items:center;
+  background:var(--surface2);border:1px solid var(--line);border-left:3.5px solid var(--gold);
+  border-radius:11px;padding:8px 10px;margin:0 0 12px;
+}
+.npc-banner .nb-art{width:54px;height:56px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--line);border-radius:9px}
+.npc-banner .nb-art svg{width:50px;height:52px}
+.npc-banner b{display:block;font-family:Cinzel,serif;font-size:14.5px;color:var(--accent)}
+.npc-banner small{display:block;color:var(--ink-soft);font-weight:600;font-size:13px;line-height:1.3}
+
+/* Bestiario y Códice de NPCs */
+.codex-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 12px}
+.codex-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.codex-card{
+  border:1px solid var(--line);background:var(--surface2);border-radius:12px;
+  padding:9px 8px;text-align:center;
+}
+.codex-card svg{width:68px;height:68px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.28))}
+.codex-card b{display:block;font-family:Cinzel,serif;font-size:13px;margin-top:2px;line-height:1.2}
+.codex-card small{display:block;color:var(--ink-soft);font-size:11.5px;font-weight:600;margin-top:2px}
+.codex-card.locked{opacity:.52}
+.codex-card.locked svg{filter:brightness(0) contrast(.8)}
+body.no-anim .stage-actor svg,body.no-anim .cc-body-box svg{animation:none!important}
+</style>
+
+<script>
+/* ===== PARCHE INTEGRAL v21: NPCs en escenario, Bestiario, Audio cálido, Creador fijo y Combate equilibrado ===== */
+(function(){
+"use strict";
+
+/* ---------- 0. DIFICULTAD Y ARREGLO OFFLINE LOCAL ---------- */
+const LS_DIFF="vida-aventurero-diff-v1";
+if(typeof SET!=="undefined"){
+  try{ SET.diff=localStorage.getItem(LS_DIFF)||SET.diff||"normal"; }catch(e){ SET.diff=SET.diff||"normal"; }
+}
+function curDiff(){ return (typeof SET!=="undefined"&&SET.diff)?SET.diff:"normal"; }
+
+if(typeof appStatusText==="function"){
+  const _ast=appStatusText;
+  appStatusText=function(){
+    if(typeof location!=="undefined"&&location.protocol==="file:") return "Archivo local · Funciona 100% offline sin internet";
+    return _ast();
+  };
+}
+
+/* ---------- 1. PALETAS Y RENDERIZADO DE HÉROE v20/v21 ---------- */
+const V20_SKINS={claro:["#f6d3b0","#d9a273","Claro"],oliva:["#dfaa74","#b57c48","Oliva"],moreno:["#b47548","#86502b","Moreno"],oscuro:["#7a4c2d","#523019","Oscuro"]};
+const V20_HAIR={negro:["#2a201b","#16100d","Negro"],castano:["#6b4428","#452a16","Castaño"],rubio:["#e5b84b","#b38422","Rubio"],rojo:["#b84922","#802c10","Rojo"],gris:["#c9c4b9","#8e887c","Gris"],azabache:["#1a202c","#0b0e14","Azabache"]};
+const V20_HAIRSTYLES={corto:"Corto",largo:"Largo",coleta:"Coleta",rizado:"Rizado",mono:"Moño",rapado:"Rapado"};
+const V20_EYES={cafe:["#4d2d16","Café"],verde:["#2f8a57","Verde"],azul:["#3169b0","Azul"],gris:["#6d7c85","Gris"],ambar:["#c7841e","Ámbar"]};
+const V20_OUTFITS={
+  viajero:["#8a5c36","#5c3b1e","Ropa de viajero"],
+  bosque:["#427532","#274a1e","Verde del bosque"],
+  vino:["#8a263a","#571422","Vino noble"],
+  sombra:["#323645","#1b1d28","Sombra nocturna"],
+  luz:["#efe6cd","#b8a268","Blanco del Alba"],
+  cazador:["#6e472b","#3d2412","Cuero de cazador"],
+  cortesano:["#2f5d9e","#1a3661","Azul cortesano"],
+  acero:["#8f9aab","#4f5866","Acero y tabardo"],
+  desierto:["#d9b372","#9c7738","Lino del desierto"]
+};
+const V20_CLOAKS={clase:"Según tu clase",capa:"Capa larga",bufanda:"Bufanda de viaje",hombreras:"Hombreras",ninguna:"Sin capa"};
+const V20_TRIMS={
+  auto:[null,"Clásico"],oro:["#e5b84b","Dorado"],carmesí:["#a82c20","Carmesí"],
+  esmeralda:["#2f7d4b","Esmeralda"],zafiro:["#2e65ad","Zafiro"],violeta:["#6d3ea3","Violeta"],obsidiana:["#232633","Obsidiana"]
+};
+const V20_ACC={
+  ninguno:"Sin accesorio",diadema:"Diadema dorada",amuleto:"Amuleto brillante",
+  cicatriz:"Cicatriz",flores:"Corona de flores",parche:"Parche",antifaz:"Antifaz",pendientes:"Aros dorados"
+};
+const V20_TRAITS={
+  valiente:{name:"Valiente",desc:"La cordura te cae a la mitad de velocidad. Naciste mirando al abismo."},
+  erudito:{name:"Erudito",desc:"+1 a las tiradas de Inteligencia. Los libros fueron tu primer arma."},
+  atleta:{name:"Atleta",desc:"+1 a las tiradas de Fuerza y Agilidad. Tu cuerpo es tu herramienta."},
+  negociador:{name:"Negociador",desc:"+1 a las tiradas de Carisma. Siempre encuentras las palabras."},
+  suertudo:{name:"Suertudo",desc:"+1 a Suerte y, una vez al día, un 1 natural en combate se repite."},
+  noctambulo:{name:"Noctámbulo",desc:"De noche ves mejor: +1 a todo bajo la luna, y la cordura se te gasta más despacio."}
+};
+const V20_RAR={comun:null,poco_comun:"#5bb347",raro:"#4f96e8",epico:"#b56bf2",legendario:"#ffb838"};
+
+function getTrimColor(L,cls){
+  if(L.trimColor&&V20_TRIMS[L.trimColor]&&V20_TRIMS[L.trimColor][0]) return V20_TRIMS[L.trimColor][0];
+  return {guerrero:"#8c2f1b",picaro:"#2a5e32",mago:"#4b6ec9",clerigo:"#e5b84b"}[cls]||"#dfb046";
+}
+
+function drawWeaponV20(cat,rarColor){
+  const glow=rarColor?`filter:drop-shadow(0 0 4px ${rarColor})`:"";
+  const metal="#dce3ec", metalD="#94a0b0", gold="#dfb046", wood="#734926";
+  if(cat==="hacha") return `<g style="${glow}"><rect x="83" y="34" width="5" height="58" rx="2" fill="${wood}" stroke="#1e140c" stroke-width="1.6"/><path d="M86 30 C101 24 106 42 98 54 L86 48 Z" fill="${metal}" stroke="#1e140c" stroke-width="1.8"/></g>`;
+  if(cat==="arco") return `<g style="${glow}"><path d="M84 22 Q103 55 84 88" fill="none" stroke="${wood}" stroke-width="4.5" stroke-linecap="round"/><line x1="84" y1="22" x2="84" y2="88" stroke="#efe6cd" stroke-width="1.4"/><line x1="76" y1="54" x2="102" y2="54" stroke="${wood}" stroke-width="2.4"/><polygon points="101,50 109,54 101,58" fill="${metal}" stroke="#1e140c" stroke-width="1.2"/></g>`;
+  if(cat==="daga") return `<g style="${glow}"><path d="M84 58 L98 34 L90 60 Z" fill="${metal}" stroke="#1e140c" stroke-width="1.6"/><rect x="80" y="58" width="12" height="3.5" rx="1.5" fill="${gold}" stroke="#1e140c" stroke-width="1.2"/><rect x="84" y="61" width="4" height="10" rx="1.5" fill="${wood}" stroke="#1e140c" stroke-width="1.2"/></g>`;
+  if(cat==="baston") return `<g style="${glow}"><rect x="85" y="24" width="5" height="72" rx="2.5" fill="${wood}" stroke="#1e140c" stroke-width="1.6"/><circle cx="87.5" cy="21" r="8.5" fill="${rarColor||"#79a8ff"}" stroke="#1e140c" stroke-width="1.6"/><circle cx="85" cy="18.5" r="3" fill="#fff" opacity=".8"/></g>`;
+  if(cat==="maza") return `<g style="${glow}"><rect x="84" y="42" width="5" height="46" rx="2" fill="${wood}" stroke="#1e140c" stroke-width="1.6"/><circle cx="86.5" cy="36" r="10.5" fill="${metalD}" stroke="#1e140c" stroke-width="1.8"/><circle cx="84" cy="33" r="3.5" fill="${metal}"/></g>`;
+  if(cat==="lanza") return `<g style="${glow}"><rect x="85" y="24" width="4.5" height="74" rx="2" fill="${wood}" stroke="#1e140c" stroke-width="1.5"/><polygon points="87.2,6 93,26 81.5,26" fill="${metal}" stroke="#1e140c" stroke-width="1.6"/></g>`;
+  return `<g style="${glow}"><polygon points="86,18 91,26 91,62 81,62 81,26" fill="${metal}" stroke="#1e140c" stroke-width="1.6" stroke-linejoin="round"/><line x1="86" y1="21" x2="86" y2="60" stroke="#fff" stroke-width="1.6" opacity=".75"/><rect x="77" y="61" width="18" height="4.5" rx="2" fill="${gold}" stroke="#1e140c" stroke-width="1.4"/><rect x="84" y="65.5" width="4.5" height="11" rx="2" fill="${wood}" stroke="#1e140c" stroke-width="1.4"/></g>`;
+}
+
+function drawAccFace(acc){
+  if(acc==="diadema") return `<path d="M36 25 Q55 17 74 25 L72 29 Q55 22 38 29 Z" fill="#e5b84b" stroke="#1e140c" stroke-width="1.4"/><circle cx="55" cy="22" r="3" fill="#c8452f" stroke="#1e140c" stroke-width="1"/>`;
+  if(acc==="flores") return `<g stroke="#1e140c" stroke-width="1"><circle cx="40" cy="22" r="4" fill="#f07ca0"/><circle cx="51" cy="18" r="4" fill="#fff7ea"/><circle cx="62" cy="19" r="4" fill="#f07ca0"/><circle cx="71" cy="24" r="3.5" fill="#fff7ea"/></g>`;
+  if(acc==="cicatriz") return `<path d="M62 39 L69 48" stroke="#8a3822" stroke-width="2.2" stroke-linecap="round"/>`;
+  if(acc==="parche") return `<path d="M38 34 L72 40" stroke="#1e140c" stroke-width="2"/><ellipse cx="63" cy="37" rx="5.5" ry="4.5" fill="#232633" stroke="#1e140c" stroke-width="1.4"/>`;
+  if(acc==="antifaz") return `<path d="M38 35 Q47 32 55 36 Q63 32 72 35 L71 41 Q63 42 55 39 Q47 42 39 41 Z" fill="#1b1d28" stroke="#1e140c" stroke-width="1.2" opacity=".92"/><circle cx="47" cy="37" r="1.8" fill="#fff"/><circle cx="63" cy="37" r="1.8" fill="#fff"/>`;
+  if(acc==="pendientes") return `<circle cx="35" cy="43" r="3" fill="none" stroke="#e5b84b" stroke-width="2"/><circle cx="75" cy="43" r="3" fill="none" stroke="#e5b84b" stroke-width="2"/>`;
+  return "";
+}
+
+function drawHeroV20(cfg){
+  const L=cfg.look||{};
+  const cls=cfg.cls||"guerrero", fem=cfg.gender==="mujer";
+  const [sk,skD]=V20_SKINS[L.skin]||V20_SKINS.claro;
+  const [hc,hcD]=V20_HAIR[L.hairColor]||V20_HAIR.castano;
+  const ec=(V20_EYES[L.eyes]||V20_EYES.cafe)[0];
+  const [c1,c2]=V20_OUTFITS[L.outfit]||V20_OUTFITS.viajero;
+  const trim=getTrimColor(L,cls);
+  const cloak=L.cloak||"clase";
+
+  let cat=cfg.weaponCat||null, rar=cfg.weaponRarity||"comun";
+  if(!cat){ cat={guerrero:"espada",picaro:"daga",mago:"baston",clerigo:"maza"}[cls]||"espada"; }
+  const rarC=V20_RAR[rar]||null;
+
+  let backHair="";
+  if(L.hair==="largo"||(fem&&L.hair==="corto")) backHair=`<path d="M32 34 C28 52 29 72 36 74 L74 74 C81 72 82 52 78 34 Z" fill="${hcD}" stroke="#1e140c" stroke-width="2"/>`;
+  else if(L.hair==="coleta") backHair=`<path d="M72 30 Q88 38 82 64 Q74 58 72 42 Z" fill="${hcD}" stroke="#1e140c" stroke-width="1.8"/>`;
+
+  let frontHair=`<path d="M34 36 C33 17 44 12 55 12 C66 12 77 17 76 36 C68 25 60 22 55 24 C49 22 42 25 34 36 Z" fill="${hc}" stroke="#1e140c" stroke-width="2" stroke-linejoin="round"/>`;
+  if(L.hair==="rizado") frontHair=`<g fill="${hc}" stroke="#1e140c" stroke-width="1.8"><circle cx="38" cy="26" r="8"/><circle cx="48" cy="18" r="9"/><circle cx="62" cy="18" r="9"/><circle cx="72" cy="26" r="8"/><circle cx="34" cy="34" r="6"/><circle cx="76" cy="34" r="6"/></g>`;
+  else if(L.hair==="mono") frontHair=`<circle cx="55" cy="11" r="8" fill="${hc}" stroke="#1e140c" stroke-width="2"/>`+frontHair;
+  else if(L.hair==="rapado") frontHair=`<path d="M36 31 C38 19 46 15 55 15 C64 15 72 19 74 31 C65 24 45 24 36 31 Z" fill="${hc}" opacity=".65"/>`;
+
+  let classBack="", classFront="";
+  const showCape=(cloak==="capa")||(cloak==="clase"&&(cls==="guerrero"||cls==="picaro"||cls==="mago"));
+  const showScarf=(cloak==="bufanda")||(cloak==="clase"&&cls==="picaro");
+  const showPauldrons=(cloak==="hombreras")||(cloak==="clase"&&cls==="guerrero");
+  if(showCape) classBack+=`<path d="M31 54 L20 101 L90 101 L79 54 Z" fill="${trim}" stroke="#1e140c" stroke-width="2"/>`;
+  if(cls==="clerigo") classBack+=`<ellipse cx="55" cy="14" rx="18" ry="5" fill="none" stroke="#ffe57f" stroke-width="2.4" opacity=".85"/>`;
+  if(showScarf) classFront+=`<path d="M36 52 Q55 63 74 52 L71 61 Q55 68 39 61 Z" fill="${trim}" stroke="#1e140c" stroke-width="1.6"/>`;
+  if(showPauldrons) classFront+=`<ellipse cx="32" cy="59" rx="9" ry="7" fill="#9aa7b8" stroke="#1e140c" stroke-width="1.8"/><ellipse cx="78" cy="59" rx="9" ry="7" fill="#9aa7b8" stroke="#1e140c" stroke-width="1.8"/>`;
+  if(cls==="guerrero"&&!cfg.noShield) classFront+=`<path d="M16 58 L31 55 L31 75 Q23 83 16 75 Z" fill="${trim}" stroke="#1e140c" stroke-width="1.8"/><path d="M23.5 60 V73 M19 66 H28" stroke="#ffe68a" stroke-width="2"/>`;
+  if(cls==="clerigo") classFront+=`<path d="M47 54 V90 M63 54 V90" stroke="${trim}" stroke-width="4"/><path d="M55 61 V73 M50 66 H60" stroke="#ffe57f" stroke-width="2.2"/>`;
+  if(cls==="mago") classFront+=`<path d="M38 54 L55 72 L72 54" fill="none" stroke="${trim}" stroke-width="3"/><circle cx="55" cy="72" r="3.5" fill="#7fc4ff" stroke="#1e140c" stroke-width="1.4"/>`;
+
+  const amulet=(L.accessory==="amuleto")?`<path d="M45 56 Q55 66 65 56" fill="none" stroke="#e5b84b" stroke-width="2"/><circle cx="55" cy="65" r="4" fill="#6cc4ff" stroke="#1e140c" stroke-width="1.3"/>`:"";
+
+  return `<svg viewBox="0 0 112 116" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="55" cy="109" rx="28" ry="6" fill="rgba(0,0,0,.32)"/>
+    ${classBack}${backHair}
+    <rect x="41" y="82" width="11" height="22" rx="4" fill="${c2}" stroke="#1e140c" stroke-width="2"/>
+    <rect x="58" y="82" width="11" height="22" rx="4" fill="${c2}" stroke="#1e140c" stroke-width="2"/>
+    <path d="M38 99 H53 V107 Q45 109 38 106 Z" fill="#3a2718" stroke="#1e140c" stroke-width="2"/>
+    <path d="M57 99 H72 V106 Q65 109 57 107 Z" fill="#3a2718" stroke="#1e140c" stroke-width="2"/>
+    ${fem?`<path d="M36 55 L74 55 L80 88 Q55 94 30 88 Z" fill="${c1}" stroke="#1e140c" stroke-width="2" stroke-linejoin="round"/>`:
+          `<rect x="36" y="54" width="38" height="33" rx="8" fill="${c1}" stroke="#1e140c" stroke-width="2"/>`}
+    <path d="M48 54 L55 72 L62 54 Z" fill="${c2}" opacity=".75"/>
+    <rect x="35" y="75" width="40" height="6" rx="2" fill="#3a2718" stroke="#1e140c" stroke-width="1.6"/>
+    <rect x="51" y="74" width="8" height="8" rx="1.5" fill="${trim}" stroke="#1e140c" stroke-width="1.4"/>
+    <rect x="27" y="56" width="10" height="22" rx="5" fill="${c1}" stroke="#1e140c" stroke-width="2"/>
+    <circle cx="32" cy="79" r="4.5" fill="${sk}" stroke="#1e140c" stroke-width="1.6"/>
+    <rect x="73" y="56" width="10" height="22" rx="5" fill="${c1}" stroke="#1e140c" stroke-width="2"/>
+    <circle cx="78" cy="79" r="4.5" fill="${sk}" stroke="#1e140c" stroke-width="1.6"/>
+    ${cfg.noWeapon?"":drawWeaponV20(cat,rarC)}
+    ${classFront}${amulet}
+    <rect x="49" y="48" width="12" height="9" rx="3" fill="${skD}" stroke="#1e140c" stroke-width="1.6"/>
+    <ellipse cx="55" cy="36" rx="19" ry="19" fill="${sk}" stroke="#1e140c" stroke-width="2"/>
+    <path d="M40 46 Q55 54 70 46 Q66 54 55 54 Q44 54 40 46 Z" fill="${skD}" opacity=".5"/>
+    ${fem?`<ellipse cx="42" cy="42" rx="3.2" ry="1.8" fill="#ea7b96" opacity=".45"/><ellipse cx="68" cy="42" rx="3.2" ry="1.8" fill="#ea7b96" opacity=".45"/>`:""}
+    <g class="eye-blink">
+      <ellipse cx="47" cy="37" rx="3.4" ry="4" fill="#fff" stroke="#1e140c" stroke-width="1.2"/>
+      <circle cx="47.5" cy="37" r="2.2" fill="${ec}"/><circle cx="48.3" cy="36" r=".8" fill="#fff"/>
+      <ellipse cx="63" cy="37" rx="3.4" ry="4" fill="#fff" stroke="#1e140c" stroke-width="1.2"/>
+      <circle cx="63.5" cy="37" r="2.2" fill="${ec}"/><circle cx="64.3" cy="36" r=".8" fill="#fff"/>
+    </g>
+    <path d="M43 31.5 Q47 29.5 51 31.5" fill="none" stroke="${hcD}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M59 31.5 Q63 29.5 67 31.5" fill="none" stroke="${hcD}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M50 45 Q55 48.5 60 45" fill="none" stroke="#7d3e2d" stroke-width="1.8" stroke-linecap="round"/>
+    ${(!fem&&L.hair!=="rapado")?`<path d="M43 47 Q55 55 67 47 Q64 54 55 54 Q46 54 43 47 Z" fill="${hc}" opacity=".42"/>`:""}
+    ${frontHair}${drawAccFace(L.accessory)}
+  </svg>`;
+}
+
+function drawPortraitV20(L,gender,cls,size){
+  L=L||{};
+  const [sk]=V20_SKINS[L.skin]||V20_SKINS.claro;
+  const [hc]=V20_HAIR[L.hairColor]||V20_HAIR.castano;
+  const ec=(V20_EYES[L.eyes]||V20_EYES.cafe)[0];
+  const [c1,c2]=V20_OUTFITS[L.outfit]||V20_OUTFITS.viajero;
+  const trim=getTrimColor(L,cls||"guerrero");
+  const fem=gender==="mujer", st=L.hair||"corto";
+  let hair="";
+  if(st==="largo"||(fem&&st==="corto")) hair=`<path d="M28 38 Q26 12 50 10 Q74 12 72 38 L74 74 Q66 78 63 70 L62 44 Q50 34 38 44 L37 70 Q34 78 26 74 Z" fill="${hc}"/>`;
+  else if(st==="coleta") hair=`<path d="M30 36 Q30 13 50 12 Q70 13 70 36 Q58 26 50 26 Q42 26 30 36Z" fill="${hc}"/><path d="M68 30 Q78 44 72 66 Q66 60 66 44Z" fill="${hc}"/>`;
+  else if(st==="rizado") hair=`<circle cx="34" cy="26" r="9" fill="${hc}"/><circle cx="50" cy="19" r="10" fill="${hc}"/><circle cx="66" cy="26" r="9" fill="${hc}"/><circle cx="29" cy="38" r="7" fill="${hc}"/><circle cx="71" cy="38" r="7" fill="${hc}"/>`;
+  else if(st==="mono") hair=`<circle cx="50" cy="12" r="8" fill="${hc}"/><path d="M31 36 Q32 15 50 14 Q68 15 69 36 Q58 27 50 27 Q42 27 31 36Z" fill="${hc}"/>`;
+  else if(st==="rapado") hair=`<path d="M33 32 Q36 16 50 15 Q64 16 67 32 Q58 24 50 24 Q42 24 33 32Z" fill="${hc}" opacity=".55"/>`;
+  else hair=`<path d="M31 37 Q31 14 50 13 Q69 14 69 37 Q60 25 50 25 Q40 25 31 37Z" fill="${hc}"/>`;
+
+  let acc="";
+  if(L.accessory==="diadema") acc=`<path d="M33 27 Q50 18 67 27 L65 31 Q50 23 35 31Z" fill="#d9a83f"/><circle cx="50" cy="24" r="2.6" fill="#c8552f"/>`;
+  if(L.accessory==="amuleto") acc=`<path d="M42 74 Q50 82 58 74" stroke="#d9a83f" stroke-width="2" fill="none"/><circle cx="50" cy="81" r="3.4" fill="#7fb2d9"/>`;
+  if(L.accessory==="cicatriz") acc=`<path d="M60 40 L66 50" stroke="#8c4a2f" stroke-width="2.2" stroke-linecap="round"/>`;
+  if(L.accessory==="flores") acc=`<circle cx="36" cy="22" r="3" fill="#e07a9a"/><circle cx="47" cy="17" r="3" fill="#f2f0f5"/><circle cx="58" cy="19" r="3" fill="#e07a9a"/><circle cx="66" cy="25" r="3" fill="#f2f0f5"/>`;
+  if(L.accessory==="parche") acc=`<line x1="33" y1="40" x2="67" y2="46" stroke="#1e140c" stroke-width="2"/><ellipse cx="56.5" cy="44" rx="4.5" ry="3.8" fill="#232633"/>`;
+  if(L.accessory==="antifaz") acc=`<path d="M35 42 Q50 38 65 42 L64 47 Q50 45 36 47 Z" fill="#1b1d28" opacity=".9"/>`;
+  if(L.accessory==="pendientes") acc=`<circle cx="32" cy="52" r="2.8" fill="none" stroke="#e5b84b" stroke-width="1.8"/><circle cx="68" cy="52" r="2.8" fill="none" stroke="#e5b84b" stroke-width="1.8"/>`;
+
+  const beard=(!fem&&st!=="rapado"&&L.hairColor)?`<path d="M38 58 Q50 74 62 58 Q60 70 50 71 Q40 70 38 58Z" fill="${hc}" opacity=".35"/>`:"";
+  return `<svg viewBox="0 0 100 100" width="${size||100}" height="${size||100}">
+    <circle cx="50" cy="50" r="48" fill="${c2}"/><circle cx="50" cy="50" r="48" fill="none" stroke="${trim}" stroke-width="3"/>
+    <path d="M18 100 Q22 76 50 74 Q78 76 82 100Z" fill="${c1}"/>
+    <path d="M34 76 L50 86 L66 76" fill="none" stroke="${trim}" stroke-width="3"/>
+    <rect x="44" y="60" width="12" height="14" rx="5" fill="${sk}"/>
+    ${hair}<ellipse cx="50" cy="44" rx="17" ry="19" fill="${sk}"/>
+    ${st==="largo"||(fem&&st==="corto")?`<path d="M33 34 Q31 14 50 12 Q69 14 67 34 Q58 25 50 25 Q42 25 33 34Z" fill="${hc}"/>`:""}
+    <circle cx="43.5" cy="44" r="2.4" fill="${ec}"/><circle cx="56.5" cy="44" r="2.4" fill="${ec}"/>
+    <path d="M40 39 Q43.5 37.5 47 39" stroke="${hc}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <path d="M53 39 Q56.5 37.5 60 39" stroke="${hc}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <path d="M44 57 Q50 ${fem?59:58} 56 57" stroke="#8c4a3a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    ${fem?`<circle cx="36" cy="52" r="2.6" fill="#e07a9a" opacity=".45"/><circle cx="64" cy="52" r="2.6" fill="#e07a9a" opacity=".45"/>`:""}
+    ${beard}${acc}
+  </svg>`;
+}
+
+/* ---------- 2. NPCs CON ATUENDOS DETALLADOS EN ESCENARIO Y DIÁLOGOS ---------- */
+const V21_NPCS={
+  tobias:{name:"Anciano Tobías",role:"Aventurero retirado · Valdeloma",outfitDesc:"Túnica de lana cálida, capa vieja de viaje y bastón de roble.",
+    cfg:{cls:"mago",gender:"hombre",weaponCat:"baston",noShield:true,look:{skin:"claro",hair:"corto",hairColor:"gris",eyes:"cafe",outfit:"viajero",cloak:"capa",trimColor:"oro",accessory:"ninguno"}}},
+  marta:{name:"Marta, la curandera",role:"Curandera de Valdeloma",outfitDesc:"Vestido verde hierba, pañuelo claro y bolsa de ungüentos.",
+    cfg:{cls:"clerigo",gender:"mujer",weaponCat:"baston",noWeapon:true,noShield:true,look:{skin:"oliva",hair:"mono",hairColor:"gris",eyes:"verde",outfit:"bosque",cloak:"bufanda",trimColor:"oro",accessory:"flores"}}},
+  serapio:{name:"Serapio",role:"Maestra del Gremio",outfitDesc:"Túnica carmesí oficial con sello dorado del gremio y espada.",
+    cfg:{cls:"guerrero",gender:"mujer",weaponCat:"espada",look:{skin:"oliva",hair:"corto",hairColor:"gris",eyes:"ambar",outfit:"vino",cloak:"capa",trimColor:"carmesí",accessory:"cicatriz"}}},
+  elena:{name:"Elena, la bardo",role:"Bardo de El Jabalí Dorado",outfitDesc:"Vestido violeta con bordados dorados, capa púrpura y laúd.",
+    cfg:{cls:"mago",gender:"mujer",weaponCat:"baston",noWeapon:true,noShield:true,look:{skin:"claro",hair:"coleta",hairColor:"castano",eyes:"azul",outfit:"vino",cloak:"capa",trimColor:"violeta",accessory:"flores"}},
+    prop:`<g><ellipse cx="22" cy="70" rx="9" ry="11" fill="#a86a32" stroke="#1e140c" stroke-width="1.6"/><circle cx="22" cy="71" r="3" fill="#4a2c14"/><rect x="20" y="42" width="3.5" height="22" fill="#734926" stroke="#1e140c" stroke-width="1.2"/></g>`},
+  bruno:{name:"Bruno, el herrero",role:"Maestro herrero",outfitDesc:"Camisa remangada, delantal de cuero, pañuelo rojo y martillo de forja.",
+    cfg:{cls:"guerrero",gender:"hombre",weaponCat:"maza",noShield:true,look:{skin:"moreno",hair:"corto",hairColor:"negro",eyes:"cafe",outfit:"cazador",cloak:"bufanda",trimColor:"carmesí",accessory:"ninguno"}}},
+  bruna:{name:"Bruna, la tendera",role:"Mercader de Piedralta",outfitDesc:"Chaleco verde mercader, bolsa de monedas y adornos de oro.",
+    cfg:{cls:"picaro",gender:"mujer",weaponCat:"daga",noWeapon:true,noShield:true,look:{skin:"claro",hair:"rizado",hairColor:"rojo",eyes:"verde",outfit:"bosque",cloak:"ninguna",trimColor:"oro",accessory:"pendientes"}}},
+  lia:{name:"Sacerdotisa Lía",role:"Templo de la Luz",outfitDesc:"Hábito blanco del Alba, estola dorada y báculo consagrado.",
+    cfg:{cls:"clerigo",gender:"mujer",weaponCat:"baston",look:{skin:"claro",hair:"largo",hairColor:"rubio",eyes:"azul",outfit:"luz",cloak:"capa",trimColor:"oro",accessory:"diadema"}}},
+  roco:{name:"Instructor Roco",role:"Campo de entrenamiento",outfitDesc:"Armadura de placas veterana, parche en el ojo y espada de práctica.",
+    cfg:{cls:"guerrero",gender:"hombre",weaponCat:"espada",look:{skin:"oliva",hair:"rapado",hairColor:"gris",eyes:"gris",outfit:"acero",cloak:"hombreras",trimColor:"obsidiana",accessory:"parche"}}},
+  lyra:{name:"Lyra, cartógrafa",role:"Cartógrafa del Mapa Vivo",outfitDesc:"Abrigo azul cortesano, bufanda de viaje y brújula dorada.",
+    cfg:{cls:"picaro",gender:"mujer",weaponCat:"daga",look:{skin:"oliva",hair:"coleta",hairColor:"negro",eyes:"ambar",outfit:"cortesano",cloak:"bufanda",trimColor:"zafiro",accessory:"amuleto"}}},
+  mara:{name:"Capitana Mara",role:"Capitana de Puerto Bruma",outfitDesc:"Casaca azul de capitana, banda oscura y rosa negra en la solapa.",
+    cfg:{cls:"picaro",gender:"mujer",weaponCat:"espada",look:{skin:"moreno",hair:"largo",hairColor:"azabache",eyes:"gris",outfit:"cortesano",cloak:"capa",trimColor:"obsidiana",accessory:"pendientes"}}},
+  sylthara:{name:"Reina Sylthara",role:"Reina del Abismo",outfitDesc:"Vestido abisal púrpura, capa de sombra y corona dorada.",
+    cfg:{cls:"mago",gender:"mujer",weaponCat:"baston",look:{skin:"claro",hair:"largo",hairColor:"azabache",eyes:"ambar",outfit:"sombra",cloak:"capa",trimColor:"violeta",accessory:"diadema"}}},
+  vesper:{name:"Vesper",role:"Asesina de las Dos Lunas",outfitDesc:"Traje nocturno, antifaz sombrío, capa carbón y dagas gemelas.",
+    cfg:{cls:"picaro",gender:"mujer",weaponCat:"daga",look:{skin:"oliva",hair:"corto",hairColor:"negro",eyes:"rojo",outfit:"sombra",cloak:"capa",trimColor:"carmesí",accessory:"antifaz"}}},
+  archivista:{name:"El Archivista",role:"Guardián de los Finales",outfitDesc:"Túnica marfil de archivo, estola oscura y cetro de tinta.",
+    cfg:{cls:"mago",gender:"hombre",weaponCat:"baston",look:{skin:"claro",hair:"largo",hairColor:"gris",eyes:"azul",outfit:"luz",cloak:"capa",trimColor:"obsidiana",accessory:"amuleto"}}},
+  prima:{name:"Prima",role:"Portavoz de los Escribas Menores",outfitDesc:"Túnica sencilla de archivo, bufanda cálida y pluma.",
+    cfg:{cls:"clerigo",gender:"mujer",weaponCat:"baston",noWeapon:true,look:{skin:"claro",hair:"mono",hairColor:"gris",eyes:"cafe",outfit:"desierto",cloak:"bufanda",trimColor:"oro",accessory:"ninguno"}}},
+  hoja:{name:"Hoja",role:"El niño sin página",outfitDesc:"Ropa verde del bosque, corona de hojas y su famosa cacerola.",
+    cfg:{cls:"picaro",gender:"hombre",weaponCat:"maza",noShield:true,look:{skin:"claro",hair:"rizado",hairColor:"castano",eyes:"verde",outfit:"bosque",cloak:"ninguna",trimColor:"esmeralda",accessory:"flores"}}},
+  isolde:{name:"Isolde",role:"La señora del cristal",outfitDesc:"Vestido antiguo de plata y cristal del Alba.",
+    cfg:{cls:"mago",gender:"mujer",weaponCat:"baston",noWeapon:true,look:{skin:"claro",hair:"largo",hairColor:"gris",eyes:"azul",outfit:"luz",cloak:"capa",trimColor:"zafiro",accessory:"diadema"}}},
+  severa:{name:"Emperatriz Severa",role:"Imperio del Puerto",outfitDesc:"Traje cortesano azul marino con ribetes imperiales de oro.",
+    cfg:{cls:"guerrero",gender:"mujer",weaponCat:"espada",noShield:true,look:{skin:"oliva",hair:"mono",hairColor:"negro",eyes:"ambar",outfit:"cortesano",cloak:"capa",trimColor:"oro",accessory:"diadema"}}},
+  beatriz:{name:"Beatriz la Benévola",role:"General de los Finales Felices",outfitDesc:"Armadura blanca y dorada radiante con capa triunfal.",
+    cfg:{cls:"guerrero",gender:"mujer",weaponCat:"espada",look:{skin:"claro",hair:"largo",hairColor:"rubio",eyes:"azul",outfit:"luz",cloak:"capa",trimColor:"oro",accessory:"diadema"}}},
+  ceniza:{name:"Ceniza",role:"Tu otro yo",outfitDesc:"Capa de ceniza oscura, cicatriz y porte espejo al tuyo.",
+    cfg:{cls:"guerrero",gender:"hombre",weaponCat:"espada",look:{skin:"oliva",hair:"corto",hairColor:"gris",eyes:"gris",outfit:"sombra",cloak:"capa",trimColor:"obsidiana",accessory:"cicatriz"}}},
+  orun:{name:"Orun, el guía",role:"Caravana del desierto",outfitDesc:"Lino del desierto color arena, bufanda turquesa y lanza.",
+    cfg:{cls:"guerrero",gender:"hombre",weaponCat:"lanza",noShield:true,look:{skin:"oscuro",hair:"rapado",hairColor:"gris",eyes:"cafe",outfit:"desierto",cloak:"bufanda",trimColor:"zafiro",accessory:"ninguno"}}},
+  guardia:{name:"Guardia de Piedralta",role:"Centinela de la muralla",outfitDesc:"Tabardo de acero de la ciudad, escudo y lanza reglamentaria.",
+    cfg:{cls:"guerrero",gender:"hombre",weaponCat:"lanza",look:{skin:"claro",hair:"corto",hairColor:"castano",eyes:"cafe",outfit:"acero",cloak:"hombreras",trimColor:"zafiro",accessory:"ninguno"}}},
+  escriba:{name:"El Escriba del Alba",role:"Corrector del mundo",outfitDesc:"Túnica ceremonial blanca y oro con pluma suprema.",
+    cfg:{cls:"mago",gender:"hombre",weaponCat:"baston",look:{skin:"claro",hair:"corto",hairColor:"rubio",eyes:"ambar",outfit:"luz",cloak:"capa",trimColor:"oro",accessory:"amuleto"}}}
+};
+
+function drawNPCSVG(id){
+  const n=V21_NPCS[id]; if(!n) return "";
+  let svg=drawHeroV20(n.cfg);
+  if(n.prop) svg=svg.replace("</svg>", n.prop+"</svg>");
+  return svg;
+}
+
+function detectSceneNPC(o){
+  if(typeof C!=="undefined"&&C) return null;
+  if(document.body.classList.contains("in-creator")) return null;
+  if(typeof S==="undefined"||!S) return null;
+  const nd=S.node||"", t=(o.title||""), cap=(o.cap||"");
+  const isStory=(cap.indexOf("Capítulo")!==-1||cap.indexOf("Epílogo")!==-1);
+  if(t==="El Jabalí Dorado"||t==="Elena, la bardo") return "elena";
+  if(t==="Bruno, el herrero") return "bruno";
+  if(t==="Mercado de Piedralta") return "bruna";
+  if(t==="Templo de la Luz") return "lia";
+  if(t==="Campo de entrenamiento"||t==="Curso intensivo") return "roco";
+  if(t==="Tablón de misiones") return (S.freeMode||S.flags.ch6done||["verdad","descenso","puerta","final_choice"].includes(nd))?null:"serapio";
+  if(t==="Canciones de Elena"||t.indexOf("Canciones de Elena")===0) return "elena";
+  if(t.indexOf("La deuda de Bruno")===0) return "bruno";
+  if(t.indexOf("El mapa vivo")===0) return "lyra";
+  if(isStory){
+    if(nd==="inicio") return "tobias";
+    if(nd==="derrota_suave"||nd==="huevo"||nd==="huevo_directo") return "marta";
+    if(nd==="llegada") return "guardia";
+    if(nd==="gremio1"||nd==="derrota_suave2"||nd==="licencia"||nd==="fragmento"||nd==="traicion_charla"||nd==="traicion_pelea") return "serapio";
+    if(nd==="bosque1") return "elena";
+    if(nd.indexOf("sombra")===0) return "sylthara";
+    if(nd.indexOf("c7_")===0) return (nd==="c7_2_song")?"elena":"lyra";
+    if(nd.indexOf("c8_")===0||nd.indexOf("c14_")===0||nd.indexOf("c43_")===0) return "mara";
+    if(nd==="c9_1"||nd.indexOf("c9_2_")===0||nd==="c9_3") return (nd==="c9_2_aliada")?"vesper":"archivista";
+    if(nd==="c9_2"||nd==="c9_2_pelea"||nd==="c9_derrota") return "vesper";
+    if(nd==="c10_2") return "isolde";
+    if(nd.indexOf("c11_")===0) return (nd==="c11_duelo_ok")?"guardia":"elena";
+    if(nd.indexOf("c13_")===0||nd.indexOf("c47_")===0) return "ceniza";
+    if(nd.indexOf("c15_")===0||nd==="c49_1") return "escriba";
+    if(nd.indexOf("c16_")===0) return "orun";
+    if(nd.indexOf("c26_")===0||nd==="c27_1"||nd==="c27_paz"||nd==="c27_3"||nd.indexOf("c30_")===0||nd==="c35_1") return "prima";
+    if(nd.indexOf("c28_")===0) return "hoja";
+    if(nd.indexOf("c31_")===0) return "severa";
+    if(nd.indexOf("c33_")===0) return "beatriz";
+    if(nd==="c38_1"||nd==="c38_paz") return "isolde";
+    if(nd.indexOf("c48_")===0||nd==="c49_3") return "elena";
+  }
+  return null;
+}
+
+function injectNPCStage(o){
+  const npcId=detectSceneNPC(o);
+  const artEl=document.querySelector(".scene-art");
+  if(!npcId||!artEl) return;
+  const npc=V21_NPCS[npcId]; if(!npc) return;
+
+  /* Registrar NPC conocido para el Códice */
+  if(!S.flags) S.flags={};
+  if(!S.flags.metNPC) S.flags.metNPC={};
+  S.flags.metNPC[npcId]=true;
+
+  /* Limpiar tarjeta vieja de v14 si quedó */
+  document.querySelectorAll(".v14-npc").forEach(el=>el.remove());
+
+  artEl.classList.add("has-npc");
+  const w=(typeof weaponObj==="function"&&weaponObj())?weaponObj():{cat:"espada",rarity:"comun"};
+  const heroSvg=drawHeroV20({cls:S.cls,gender:S.gender,look:S.look,weaponCat:w.cat||"espada",weaponRarity:w.rarity||"comun"});
+  const npcSvg=drawNPCSVG(npcId);
+
+  const cast=document.createElement("div");
+  cast.className="stage-cast";
+  cast.innerHTML=`
+    <div class="stage-actor hero">${heroSvg}<span class="stage-tag">${esc(S.name)}</span></div>
+    <div class="stage-actor npc">${npcSvg}<span class="stage-tag">${esc(npc.name.split(",")[0])}</span></div>
+  `;
+  artEl.appendChild(cast);
+
+  /* Banner de atuendo y rol debajo del título de escena */
+  const body=document.querySelector(".scene-body");
+  if(body&&!body.querySelector(".npc-banner")){
+    const h2=body.querySelector("h2");
+    const banner=`<div class="npc-banner"><div class="nb-art">${npcSvg}</div><div><b>${esc(npc.name)}</b><small>${esc(npc.role)}</small><small>${esc(npc.outfitDesc)}</small></div></div>`;
+    if(h2) h2.insertAdjacentHTML("afterend", banner);
+  }
+}
+
+/* Reemplazar talkNPC/missionIntro/completeMission si v14 puso Serapio post-traición */
+const _rs21=renderScene;
+renderScene=function(o){
+  _rs21(o);
+  try{ injectNPCStage(o); }catch(e){}
+};
+
+/* ---------- 3. BESTIARIO Y CÓDICE DE PERSONAJES + CHARLA CON COMPAÑERO ---------- */
+function bestiaryArtSVG(id){
+  /* Reutilizar sprite del combate v7/v21 si está en el DOM o fallback temático limpio */
+  if(V21_NPCS[id]) return drawNPCSVG(id);
+  const e=ENEMIES[id]||{art:"espada"};
+  const map={
+    rata:`<svg viewBox="0 0 116 110"><ellipse cx="62" cy="72" rx="28" ry="20" fill="#7c7066" stroke="#1e140c" stroke-width="2"/><ellipse cx="44" cy="46" rx="9" ry="12" fill="#63584f" stroke="#1e140c" stroke-width="2"/><path d="M16 68 Q30 48 54 56 Q60 76 44 84 Q20 82 16 68 Z" fill="#8c7f74" stroke="#1e140c" stroke-width="2"/><circle cx="34" cy="63" r="3.5" fill="#ff3b3b"/></svg>`,
+    lobo:`<svg viewBox="0 0 116 112"><ellipse cx="60" cy="68" rx="28" ry="18" fill="#7a828f" stroke="#1e140c" stroke-width="2"/><path d="M34 50 L28 32 L42 40 L48 28 L54 42 C66 44 74 56 68 68 L36 68 Z" fill="#7a828f" stroke="#1e140c" stroke-width="2"/><path d="M14 57 L36 48 L39 63 L18 65 Z" fill="#7a828f" stroke="#1e140c" stroke-width="2"/><circle cx="38" cy="49" r="3.4" fill="#ffda47"/></svg>`,
+    arana:`<svg viewBox="0 0 118 112"><g stroke="#1e140c" stroke-width="4" fill="none"><path d="M46 66 L18 44 L8 72"/><path d="M72 66 L100 44 L110 72"/><path d="M46 76 L18 86"/><path d="M72 76 L100 86"/></g><ellipse cx="64" cy="54" rx="22" ry="18" fill="#3a2c3d" stroke="#1e140c" stroke-width="2"/><ellipse cx="44" cy="70" rx="16" ry="13" fill="#4e3d52" stroke="#1e140c" stroke-width="2"/><circle cx="38" cy="67" r="3" fill="#ff4d2e"/><circle cx="46" cy="65" r="3" fill="#ff4d2e"/></svg>`,
+    esqueleto:`<svg viewBox="0 0 112 116"><rect x="44" y="54" width="24" height="28" rx="4" fill="#e6dfc9" stroke="#1e140c" stroke-width="2"/><path d="M38 33 C38 17 74 17 74 33 C74 42 68 46 65 48 L65 52 H47 L47 48 C44 46 38 42 38 33 Z" fill="#e6dfc9" stroke="#1e140c" stroke-width="2"/><circle cx="48" cy="34" r="4" fill="#1e140c"/><circle cx="64" cy="34" r="4" fill="#1e140c"/><circle cx="48" cy="34" r="1.8" fill="#70f5c4"/><circle cx="64" cy="34" r="1.8" fill="#70f5c4"/></svg>`
+  };
+  if(map[id]) return map[id];
+  if(id.indexOf("lobo")!==-1) return map.lobo;
+  if(id.indexOf("dragon")!==-1||id==="principio") return `<svg viewBox="0 0 120 116"><path d="M62 48 L108 14 L104 42 L114 54 L90 58 L76 66 Z" fill="#6e1b14" stroke="#1e140c" stroke-width="2"/><ellipse cx="64" cy="76" rx="26" ry="18" fill="#b53528" stroke="#1e140c" stroke-width="2"/><path d="M12 40 L34 26 L48 34 L46 49 L14 49 Z" fill="#b53528" stroke="#1e140c" stroke-width="2"/><circle cx="30" cy="36" r="3.6" fill="#ffe44d"/></svg>`;
+  if(id.indexOf("golem")!==-1||id.indexOf("elemental")!==-1||id==="guardian_anos"||id==="titan_paginas") return `<svg viewBox="0 0 118 116"><path d="M24 44 L36 30 H82 L94 44 L86 84 H32 Z" fill="#8e887d" stroke="#1e140c" stroke-width="2"/><polygon points="59,46 70,58 59,70 48,58" fill="#5bc0ff" stroke="#1e140c" stroke-width="1.6"/><rect x="42" y="14" width="34" height="22" rx="6" fill="#8e887d" stroke="#1e140c" stroke-width="2"/></svg>`;
+  if(id.indexOf("espectro")!==-1||id==="banshee"||id==="pirata_fantasma"||id.indexOf("avatar")!==-1||id==="djinn_polvo") return `<svg viewBox="0 0 112 116"><path d="M32 52 C32 22 80 22 80 52 L86 98 L72 90 L60 102 L50 90 L38 100 L26 94 Z" fill="#8cc8e6" stroke="#1e140c" stroke-width="2"/><circle cx="47" cy="44" r="4" fill="#111"/><circle cx="65" cy="44" r="4" fill="#111"/></svg>`;
+  if(id.indexOf("kraken")!==-1) return `<svg viewBox="0 0 118 114"><path d="M30 56 C28 18 90 18 88 56 C88 74 30 74 30 56 Z" fill="#5e498f" stroke="#1e140c" stroke-width="2"/><circle cx="46" cy="52" r="6" fill="#ffe66d"/><circle cx="72" cy="52" r="6" fill="#ffe66d"/></svg>`;
+  return `<svg viewBox="0 0 112 116"><rect x="36" y="54" width="40" height="32" rx="8" fill="#6b4226" stroke="#1e140c" stroke-width="2"/><ellipse cx="56" cy="36" rx="18" ry="18" fill="#d99f68" stroke="#1e140c" stroke-width="2"/><circle cx="48" cy="36" r="3" fill="#ff4a38"/><circle cx="64" cy="36" r="3" fill="#ff4a38"/><polygon points="84,18 89,25 89,62 79,62 79,25" fill="#cfd8e3" stroke="#1e140c" stroke-width="1.6"/></svg>`;
+}
+
+/* Registrar bajas en el bestiario */
+if(typeof winCombat==="function"){
+  const _wc21=winCombat;
+  winCombat=function(){
+    try{
+      if(C&&C.e&&S){
+        if(!S.flags) S.flags={};
+        if(!S.flags.bestiary) S.flags.bestiary={};
+        S.flags.bestiary[C.e.id]=(S.flags.bestiary[C.e.id]||0)+1;
+      }
+    }catch(e){}
+    return _wc21();
+  };
+}
+
+window.bestiarySheet=function(tab){
+  if(!S) return;
+  tab=tab||"foes";
+  if(!S.flags) S.flags={};
+  const bMap=S.flags.bestiary||{};
+  const mMap=S.flags.metNPC||{};
+  const enemyIds=Object.keys(ENEMIES);
+  const seenCount=enemyIds.filter(id=>(bMap[id]||0)>0).length;
+  const npcIds=Object.keys(V21_NPCS);
+  const metCount=npcIds.filter(id=>!!mMap[id]).length;
+
+  let body="";
+  if(tab==="foes"){
+    body=`<p class="flavor" style="margin:0 0 8px">Criaturas derrotadas: <b>${seenCount}/${enemyIds.length}</b></p><div class="codex-grid">`+
+      enemyIds.map(id=>{
+        const e=ENEMIES[id], cnt=bMap[id]||0;
+        return `<div class="codex-card ${cnt?"":"locked"}">${bestiaryArtSVG(id)}<b>${cnt?esc(e.name):"???"}</b><small>${cnt?`PV ${e.hp} · ATQ ${e.atk} · DEF ${e.def} · Vencido: ${cnt}`:"Aún sin derrotar"}</small></div>`;
+      }).join("")+`</div>`;
+  } else {
+    body=`<p class="flavor" style="margin:0 0 8px">Personajes conocidos: <b>${metCount}/${npcIds.length}</b></p><div class="codex-grid">`+
+      npcIds.map(id=>{
+        const n=V21_NPCS[id], met=!!mMap[id];
+        return `<div class="codex-card ${met?"":"locked"}">${drawNPCSVG(id)}<b>${met?esc(n.name):"???"}</b><small>${met?esc(n.role):"Aún no os habéis cruzado"}</small></div>`;
+      }).join("")+`</div>`;
+  }
+
+  openSheet(`<h3>Bestiario y Personajes</h3>
+    <div class="codex-tabs">
+      <button class="font-btn ${tab==="foes"?"sel":""}" onclick="bestiarySheet('foes')">Criaturas (${seenCount}/${enemyIds.length})</button>
+      <button class="font-btn ${tab==="npcs"?"sel":""}" onclick="bestiarySheet('npcs')">Personajes (${metCount}/${npcIds.length})</button>
+    </div>
+    ${body}
+    <button class="big-btn ghost" onclick="closeSheet()">Cerrar</button>`);
+};
+
+/* Añadir acceso al Bestiario en el Menú y charla con Compañero/Aliado en el Hogar */
+if(typeof menuSheet==="function"){
+  const _ms21=menuSheet;
+  menuSheet=function(){
+    _ms21();
+    try{
+      const ch=document.querySelector("#sheetPanel .choices");
+      if(ch&&S&&!ch.querySelector("#btnMenuBestiary")){
+        const b=document.createElement("button"); b.className="choice"; b.id="btnMenuBestiary";
+        b.innerHTML=`<b>Bestiario y Personajes</b><small>Criaturas vencidas y galería de atuendos de NPCs</small>`;
+        b.addEventListener("click",()=>bestiarySheet("foes"));
+        ch.appendChild(b);
+      }
+    }catch(e){}
+  };
+}
+
+if(typeof homeScene==="function"){
+  const _hs21=homeScene;
+  homeScene=function(){
+    _hs21();
+    try{
+      if(!S) return;
+      const ch=document.querySelector(".scene-body .choices"); if(!ch) return;
+      if((S.companion||S.ally)&&!ch.querySelector("#btnHomeCamp")){
+        const b=document.createElement("button"); b.className="choice"; b.id="btnHomeCamp";
+        b.innerHTML=`<b>Hablar con tu ${S.companion&&S.ally?"grupo":S.companion?"compañero":"aliado"}</b><small>Un respiro juntos (+2 Cordura · 1 vez al día)</small>`;
+        b.addEventListener("click",()=>{
+          if(S.flags.campTalkDay===S.day){ toastMsg("Ya hablasteis hoy","Mañana habrá nuevas historias junto al fuego."); return; }
+          S.flags.campTalkDay=S.day;
+          S.sanity=Math.min(100,(S.sanity===undefined?100:S.sanity)+2);
+          sfx20("heal");
+          const lines=[];
+          if(S.companion) lines.push(`<b>${esc(S.companion.name)}</b> se acurruca cerca y te arranca una sonrisa.`);
+          if(S.ally) lines.push(`<b>${esc(S.ally.name)}</b> repasa el equipo contigo y brinda por seguir vivos.`);
+          pendingNotes.push(`<span class="fx good">${lines.join(" ")} (Cordura +2)</span>`);
+          homeScene();
+        });
+        ch.appendChild(b);
+      }
+      if(!ch.querySelector("#btnHomeBestiary")){
+        const b2=document.createElement("button"); b2.className="choice"; b2.id="btnHomeBestiary";
+        b2.innerHTML=`<b>Bestiario y Personajes</b><small>Revisa las criaturas vencidas y los atuendos de tus aliados</small>`;
+        b2.addEventListener("click",()=>bestiarySheet("foes"));
+        ch.appendChild(b2);
+      }
+    }catch(e){}
+  };
+}
+
+/* ---------- 4. MEJORAS DE AUDIO, MÚSICA POR ZONAS Y ETIQUETAS EN AJUSTES ---------- */
+/* Arreglar ruido ambiental v8 (apagado si Música=No o Sonido=No, y sin LFO negativo) */
+function syncAmbientGain(){
+  try{
+    if(!window.__AUDIO_V8__||!window.AC) return;
+    const bus=window.__AUDIO_V8__;
+    const z=(typeof MUS!=="undefined"&&MUS.zone)||"historia";
+    const map={bosque:0.036,taberna:0.030,volcan:0.038,puerto:0.042,lago:0.040,mazmorra:0.026,noche:0.025};
+    const on=(typeof SET==="undefined"||SET.music);
+    const v=on?(map[z]||0.014):0;
+    bus.amb.gain.setTargetAtTime(v, AC.currentTime, 0.4);
+  }catch(e){}
+}
+
+const _as21=applySettings;
+applySettings=function(){
+  _as21();
+  syncAmbientGain();
+};
+
+/* Mejorar mOsc con filtro cálido para square/sawtooth y sin saturación asimétrica */
+try{
+  if(typeof mOsc==="function"){
+    mOsc=function(f,t,dur,type,vol,attack){
+      if(!AC||!SET.music)return;
+      const jt=t+(Math.random()-0.5)*0.012;
+      const vv=Math.min(0.14,(vol||0.05)*(1+(Math.random()-0.5)*0.18));
+      const o=AC.createOscillator(), g=AC.createGain();
+      o.type=type||"sine";
+      o.frequency.setValueAtTime(f,jt);
+
+      g.gain.setValueAtTime(0.0001,jt);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0008,vv),jt+(attack||0.025));
+      g.gain.exponentialRampToValueAtTime(0.0001,jt+dur);
+
+      /* Filtro cálido si es square o sawtooth para evitar pitidos duros */
+      let outNode=o;
+      if(type==="square"||type==="sawtooth"){
+        const lp=AC.createBiquadFilter();
+        lp.type="lowpass";
+        lp.frequency.setValueAtTime(type==="square"?1550:1200,jt);
+        lp.Q.value=0.9;
+        o.connect(lp);
+        outNode=lp;
+      }
+      outNode.connect(g);
+      g.connect(masterMus);
+
+      const bus=window.__AUDIO_V8__;
+      if(bus){
+        const s1=AC.createGain(); s1.gain.value=0.18; g.connect(s1); s1.connect(bus.verb);
+        const s2=AC.createGain(); s2.gain.value=(type==="sine"?0.10:0.04); g.connect(s2); s2.connect(bus.dly);
+      }
+      o.start(jt); o.stop(jt+dur+0.05);
+    };
+  }
+}catch(e){}
+
+/* Arreglar musSetZone para que NUNCA se atore con switching ni pierda compás */
+try{
+  let zToken=0;
+  musSetZone=function(z){
+    if(!z||typeof MUS==="undefined"||!MUS) return;
+    if(z===MUS.zone){ MUS.pendingZone=null; return; }
+    MUS.zone=z; MUS.pendingZone=null;
+    syncAmbientGain();
+    if(typeof AC==="undefined"||!AC||!SET.music||!MUS.track) return;
+    const myTok=++zToken;
+    try{
+      const t=AC.currentTime;
+      if(typeof masterMus!=="undefined"&&masterMus){
+        masterMus.gain.cancelScheduledValues(t);
+        masterMus.gain.setTargetAtTime(0.0001,t,0.14);
+      }
+      setTimeout(()=>{
+        if(myTok!==zToken) return;
+        try{
+          MUS.bag=[];
+          musPick();
+          if(AC) MUS.nextT=AC.currentTime+0.08;
+        }catch(e){}
+        try{
+          if(typeof masterMus!=="undefined"&&masterMus&&AC){
+            masterMus.gain.setTargetAtTime(SET.music?SET.musicVol*0.5:0,AC.currentTime,0.28);
+          }
+        }catch(e){}
+      }, 360);
+    }catch(e){}
+  };
+}catch(e){}
+
+/* En Ajustes: actualizar etiquetas de volumen y letra en vivo al deslizar */
+if(typeof settingsSheet==="function"){
+  const _ssLabels=settingsSheet;
+  settingsSheet=function(){
+    _ssLabels();
+    try{
+      const bind=(id,fn)=>{ const el=$(id); if(!el) return; el.addEventListener("input",()=>{ const sm=el.previousElementSibling&&el.previousElementSibling.querySelector("small"); if(sm) sm.textContent=fn(el.value); }); };
+      bind("setMusicVol", v=>Math.round(v)+"%");
+      bind("setSfxVol", v=>Math.round(v)+"%");
+      bind("setFont", v=>v+"px");
+    }catch(e){}
+  };
+}
+
+/* ---------- 5. ARREGLO DE PROMESAS DE HISTORIA (Cap. VII y Cap. IX) ---------- */
+if(typeof go==="function"){
+  const _go21=go;
+  go=function(id){
+    if(id==="c7_2_info"&&typeof S!=="undefined"&&S){ if(!S.flags)S.flags={}; S.flags.serpentWeak=true; }
+    return _go21(id);
+  };
+}
+
+/* ---------- 6. CREADOR DE PERSONAJE CON VISTA PREVIA FIJA ---------- */
+let draft20={
+  name:"",cls:"guerrero",origin:"granjero",gender:"hombre",trait:"valiente",
+  look:{skin:"claro",hair:"corto",hairColor:"castano",eyes:"cafe",outfit:"viajero",cloak:"clase",trimColor:"auto",accessory:"ninguno"}
+};
+
+function updateCreatorLive(){
+  const d=draft20;
+  const bEl=$("ccBodyLive"), fEl=$("ccFaceLive"), nEl=$("ccNameLive"), mEl=$("ccMetaLive");
+  const cat=d.origin==="herrero"?"espada":{guerrero:"espada",picaro:"daga",mago:"baston",clerigo:"maza"}[d.cls];
+  if(bEl) bEl.innerHTML=drawHeroV20({cls:d.cls,gender:d.gender,look:d.look,weaponCat:cat,weaponRarity:d.origin==="herrero"?"poco_comun":"comun"});
+  if(fEl) fEl.innerHTML=drawPortraitV20(d.look,d.gender,d.cls,54);
+  if(nEl) nEl.textContent=(d.name||"").trim()||(d.gender==="mujer"?"Tu aventurera":"Tu aventurero");
+  if(mEl){
+    const cName=d.gender==="mujer"?({Guerrero:"Guerrera",Pícaro:"Pícara",Mago:"Maga",Clérigo:"Clériga"}[CLASSES[d.cls].name]||CLASSES[d.cls].name):CLASSES[d.cls].name;
+    const outName=(V20_OUTFITS[d.look.outfit]||V20_OUTFITS.viajero)[2];
+    const clkName=V20_CLOAKS[d.look.cloak]||"";
+    mEl.textContent=`${cName} · ${outName}${d.look.cloak!=="clase"?" ("+clkName+")":""}`;
+  }
+  const lblName=$("lblNameIn");
+  if(lblName) lblName.textContent="Nombre de tu "+(d.gender==="mujer"?"aventurera":"aventurero");
+  document.querySelectorAll("[data-v20pick]").forEach(btn=>{
+    const [g,v]=btn.dataset.v20pick.split(":");
+    const cur=(g==="gender"||g==="cls"||g==="origin"||g==="trait")?d[g]:d.look[g];
+    btn.classList.toggle("sel", cur===v);
+  });
+}
+
+window.createScreen=function(){
+  const d=draft20;
+  document.body.classList.add("in-creator");
+  $("hud").classList.add("hidden");$("quickbar").classList.add("hidden");
+
+  const row=(label,group,opts,swatches)=>`
+    <div class="step-title" style="font-size:17px;margin-top:14px">${label}</div>
+    <div class="look-row">${opts.map(([v,t,c])=>`<button type="button" class="look-opt" data-v20pick="${group}:${v}">${swatches?`<span class="sw" style="background:${c||"#ccc"}"></span>`:""}${esc(t)}</button>`).join("")}</div>`;
+
+  const genderCards=`<div class="gender-grid">
+    <button type="button" class="pick" data-v20pick="gender:hombre"><b>Hombre</b><small>Textos, retrato y romance adaptados a él.</small></button>
+    <button type="button" class="pick" data-v20pick="gender:mujer"><b>Mujer</b><small>Textos, retrato y romance adaptados a ella.</small></button>
+  </div>`;
+
+  const clsCards=Object.keys(CLASSES).map(k=>{
+    const c=CLASSES[k];
+    const b=Object.keys(c.bonus).filter(x=>c.bonus[x]).map(x=>`${x} ${c.bonus[x]>0?"+":""}${c.bonus[x]}`).join(" · ");
+    return `<button type="button" class="pick" data-v20pick="cls:${k}"><b>${esc(c.name)}</b><small>${esc(c.desc)}</small><span class="bonus">${b} · ${esc(c.skill)}</span></button>`;
+  }).join("");
+
+  const orgCards=Object.keys(ORIGINS).map(k=>{
+    const o=ORIGINS[k];
+    const b=Object.keys(o.bonus).filter(x=>o.bonus[x]).map(x=>`${x} +${o.bonus[x]}`).join(" · ");
+    return `<button type="button" class="pick" data-v20pick="origin:${k}"><b>${esc(o.name)}</b><small>${esc(o.desc)}</small><span class="bonus">${b} · Oro extra: ${o.gold}${o.item?" · Espada de hierro":""}</span></button>`;
+  }).join("");
+
+  const traitCards=Object.keys(V20_TRAITS).map(k=>`<button type="button" class="pick" data-v20pick="trait:${k}"><b>${esc(V20_TRAITS[k].name)}</b><small>${esc(V20_TRAITS[k].desc)}</small></button>`).join("");
+
+  $("sceneHost").innerHTML=`<section class="scene">
+    <div class="scene-art">${ART.espada}<span class="cap">Creación de personaje</span></div>
+    <div class="scene-body">
+      <h2>¿Quién eres?</h2>
+      <div class="cc-sticky" id="ccSticky">
+        <div class="cc-stage">
+          <div class="cc-body-box" id="ccBodyLive"></div>
+          <div class="cc-face-box" id="ccFaceLive"></div>
+        </div>
+        <div class="cc-meta">
+          <b id="ccNameLive">Tu aventurero</b>
+          <small id="ccMetaLive">—</small>
+          <button type="button" class="cc-rand" id="btnRandLook">🎲 Apariencia aleatoria</button>
+        </div>
+      </div>
+
+      <div class="field"><label for="nameIn" id="lblNameIn">Nombre de tu aventurero</label><input type="text" id="nameIn" maxlength="24" placeholder="Ej. Kael, Bruna, Ramiro…" value="${esc(d.name)}"></div>
+
+      <div class="step-title">Género</div>${genderCards}
+
+      <div class="cc-subbox">
+        ${row("Vestimenta base","outfit",Object.keys(V20_OUTFITS).map(k=>[k,V20_OUTFITS[k][2],V20_OUTFITS[k][0]]),true)}
+        ${row("Capa y hombros","cloak",Object.entries(V20_CLOAKS),false)}
+        ${row("Color de detalles y capa","trimColor",Object.keys(V20_TRIMS).map(k=>[k,V20_TRIMS[k][1],V20_TRIMS[k][0]||"#8c2f1b"]),true)}
+        ${row("Accesorio","accessory",Object.entries(V20_ACC),false)}
+      </div>
+
+      <div class="cc-subbox">
+        ${row("Tono de piel","skin",Object.keys(V20_SKINS).map(k=>[k,V20_SKINS[k][2],V20_SKINS[k][0]]),true)}
+        ${row("Peinado","hair",Object.entries(V20_HAIRSTYLES),false)}
+        ${row("Color de cabello","hairColor",Object.keys(V20_HAIR).map(k=>[k,V20_HAIR[k][2],V20_HAIR[k][0]]),true)}
+        ${row("Color de ojos","eyes",Object.keys(V20_EYES).map(k=>[k,V20_EYES[k][1],V20_EYES[k][0]]),true)}
+      </div>
+
+      <div class="step-title">Clase</div><p class="step-sub">Define tus números, arma inicial y habilidad.</p>
+      <div class="pick-grid">${clsCards}</div>
+
+      <div class="step-title">Origen</div><p class="step-sub">De dónde vienes también cuenta.</p>
+      <div class="pick-grid">${orgCards}</div>
+
+      <div class="step-title">Rasgo</div><p class="step-sub">Una forma de ser que te acompañará en cada tirada.</p>
+      <div class="pick-grid">${traitCards}</div>
+
+      <button type="button" class="big-btn" id="btnStart">Comenzar la leyenda</button>
+      <button type="button" class="big-btn ghost" id="btnBackTitle">Volver al título</button>
+    </div>
+  </section>`;
+
+  const artEl=document.querySelector(".scene-art");
+  if(artEl){
+    if(!artEl.querySelector(".landscape")) artEl.insertAdjacentHTML("afterbegin",`<div class="landscape"></div>`);
+    if(!artEl.querySelector(".scene-bg-anim")) artEl.insertAdjacentHTML("beforeend",'<div class="scene-bg-anim" style="display:none" aria-hidden="true"></div>');
+    if(!document.querySelector(".hero-sprite")) artEl.insertAdjacentHTML("beforeend",'<div class="hero-sprite" style="display:none" aria-hidden="true"></div>');
+  }
+
+  $("nameIn").addEventListener("input",e=>{ draft20.name=e.target.value; updateCreatorLive(); });
+  document.querySelectorAll("[data-v20pick]").forEach(b=>b.addEventListener("click",()=>{
+    const [g,v]=b.dataset.v20pick.split(":");
+    if(g==="gender"||g==="cls"||g==="origin"||g==="trait") draft20[g]=v;
+    else draft20.look[g]=v;
+    updateCreatorLive();
+  }));
+  $("btnRandLook").addEventListener("click",()=>{
+    const p=o=>Object.keys(o)[Math.floor(Math.random()*Object.keys(o).length)];
+    draft20.look={
+      skin:p(V20_SKINS), hair:p(V20_HAIRSTYLES), hairColor:p(V20_HAIR), eyes:p(V20_EYES),
+      outfit:p(V20_OUTFITS), cloak:p(V20_CLOAKS), trimColor:p(V20_TRIMS), accessory:p(V20_ACC)
+    };
+    updateCreatorLive();
+  });
+  $("btnBackTitle").addEventListener("click",()=>{ document.body.classList.remove("in-creator"); startScreen(); });
+  $("btnStart").addEventListener("click",()=>{
+    draft20.name=$("nameIn").value.trim();
+    if(!draft20.name){ $("nameIn").focus(); $("nameIn").placeholder="¡Necesitas un nombre!"; return; }
+    document.body.classList.remove("in-creator");
+    S=newState(draft20.name,draft20.cls,draft20.origin);
+    S.gender=draft20.gender;
+    S.look={...draft20.look};
+    S.trait=draft20.trait;
+    S.luck=curDiff()==="facil"?2:1;
+    S.streak=0;
+    pendingNotes.push(`<span class="fx gold">Comienza la vida de ${esc(S.name)} · Vestimenta: ${esc((V20_OUTFITS[S.look.outfit]||V20_OUTFITS.viajero)[2])}.</span>`);
+    go("inicio");
+  });
+
+  updateCreatorLive();
+  window.scrollTo({top:0});
+};
+
+/* ---------- 7. SINCRONIZAR VESTIMENTA, FICHA, MOCHILA Y AJUSTES ---------- */
+const _rs21Clean=renderScene;
+renderScene=function(o){
+  document.body.classList.remove("in-creator");
+  _rs21Clean(o);
+};
+
+const _rc21=renderCombat;
+renderCombat=function(){
+  _rc21();
+  try{
+    if(typeof S!=="undefined"&&S){
+      const sp=document.querySelector("#fHero .f-sprite");
+      if(sp&&!sp.dataset.v20){
+        const w=(typeof weaponObj==="function"&&weaponObj())?weaponObj():{cat:"espada",rarity:"comun"};
+        sp.innerHTML=drawHeroV20({cls:S.cls,gender:S.gender,look:S.look,weaponCat:w.cat||"espada",weaponRarity:w.rarity||"comun"});
+        sp.dataset.v20="1";
+      }
+    }
+  }catch(e){}
+};
+
+if(typeof charSheet==="function"){
+  const _cs21=charSheet;
+  charSheet=function(){
+    _cs21();
+    try{
+      const p=$("sheetPanel"); if(!p||!S) return;
+      if(!S.look) S.look={skin:"claro",hair:"corto",hairColor:"castano",eyes:"cafe",outfit:"viajero",cloak:"clase",trimColor:"auto",accessory:"ninguno"};
+      const pv=p.querySelector(".portrait-preview");
+      if(pv){
+        const w=(typeof weaponObj==="function"&&weaponObj())?weaponObj():{cat:"espada",rarity:"comun"};
+        pv.innerHTML=`<div style="display:flex;gap:12px;align-items:center;justify-content:center">${drawHeroV20({cls:S.cls,gender:S.gender,look:S.look,weaponCat:w.cat||"espada",weaponRarity:w.rarity||"comun"})}${drawPortraitV20(S.look,S.gender,S.cls,92)}</div>`;
+      }
+      const oldPick=p.querySelector("#v18OutfitPick"); if(oldPick) oldPick.remove();
+      if(!p.querySelector("#v20OutfitEdit")){
+        const d=document.createElement("div"); d.id="v20OutfitEdit";
+        d.innerHTML=`
+          <div class="v14-cat">Vestimenta</div>
+          <div class="v14-outfit">${Object.keys(V20_OUTFITS).map(k=>`<button data-o20="outfit:${k}" class="${S.look.outfit===k?"sel":""}"><span class="sw" style="background:${V20_OUTFITS[k][0]}"></span>${esc(V20_OUTFITS[k][2])}</button>`).join("")}</div>
+          <div class="v14-cat">Capa y hombros</div>
+          <div class="v14-outfit">${Object.keys(V20_CLOAKS).map(k=>`<button data-o20="cloak:${k}" class="${(S.look.cloak||"clase")===k?"sel":""}">${esc(V20_CLOAKS[k])}</button>`).join("")}</div>
+          <div class="v14-cat">Color de detalles</div>
+          <div class="v14-outfit">${Object.keys(V20_TRIMS).map(k=>`<button data-o20="trimColor:${k}" class="${(S.look.trimColor||"auto")===k?"sel":""}"><span class="sw" style="background:${V20_TRIMS[k][0]||"#8c2f1b"}"></span>${esc(V20_TRIMS[k][1])}</button>`).join("")}</div>
+          <button type="button" class="big-btn ghost" id="btnCharBestiary" style="margin-top:10px">Ver Bestiario y Personajes</button>
+        `;
+        p.appendChild(d);
+        d.querySelectorAll("[data-o20]").forEach(b=>b.addEventListener("click",()=>{
+          const [g,v]=b.dataset.o20.split(":");
+          S.look[g]=v;
+          charSheet();
+          const sp=document.querySelector("#fHero .f-sprite"); if(sp) delete sp.dataset.v20;
+        }));
+        const bb=$("btnCharBestiary"); if(bb) bb.addEventListener("click",()=>bestiarySheet("foes"));
+      }
+    }catch(e){}
+  };
+}
+
+if(typeof bagSheet==="function"){
+  const _bs21=bagSheet;
+  bagSheet=function(){
+    _bs21();
+    try{
+      if(!S||!S.look) return;
+      const info=V20_OUTFITS[S.look.outfit];
+      if(info){
+        const p=document.querySelector("#sheetPanel .flavor");
+        if(p&&p.textContent.indexOf("Ropa:")!==-1) p.textContent=`Inspiración: ${S.luck||0} · Ropa: ${info[2]}`;
+      }
+    }catch(e){}
+  };
+}
+
+if(typeof settingsSheet==="function"){
+  const _ss21=settingsSheet;
+  settingsSheet=function(){
+    _ss21();
+    try{
+      const panel=$("sheetPanel"); if(!panel||panel.querySelector("#diffSetRow")) return;
+      const ub=panel.querySelector(".update-box");
+      const df=curDiff();
+      const row=document.createElement("div"); row.id="diffSetRow"; row.className="set-row";
+      row.innerHTML=`<div><label>Dificultad de combate</label><small>Equilibrada escala defensas y golpes enemigos; Difícil es un reto serio</small></div>
+        <div class="font-btns">
+          <button class="font-btn ${df==="facil"?"sel":""}" data-df="facil">Relajada</button>
+          <button class="font-btn ${df==="normal"?"sel":""}" data-df="normal">Equilibrada</button>
+          <button class="font-btn ${df==="dificil"?"sel":""}" data-df="dificil">Difícil</button>
+        </div>`;
+      if(ub) panel.insertBefore(row,ub); else panel.appendChild(row);
+      row.querySelectorAll("[data-df]").forEach(b=>b.addEventListener("click",()=>{
+        if(typeof SET!=="undefined") SET.diff=b.dataset.df;
+        try{ localStorage.setItem(LS_DIFF,b.dataset.df); }catch(e){}
+        toastMsg("Dificultad",b.textContent+" activada para los próximos combates.");
+        settingsSheet();
+      }));
+    }catch(e){}
+  };
+}
+
+/* ---------- 8. REBALANCE DE COMBATE + DADO v21 ---------- */
+const wait21=ms=>new Promise(r=>setTimeout(r,(typeof SET!=="undefined"&&!SET.anim)?Math.min(ms,40):ms));
+function sfx21(n){ try{ if(typeof SFX!=="undefined"&&SFX&&typeof SFX[n]==="function") SFX[n](); }catch(e){} }
+function stage21(){return document.getElementById("arenaStage");}
+function hero21(){return document.getElementById("fHero");}
+function foe21(){return document.getElementById("fFoe");}
+function log21(t){ if(!C)return; C.log.push(t); if(C.log.length>14)C.log.shift(); const el=document.querySelector(".clog"); if(el){ el.innerHTML=C.log.map(l=>`<p>${l}</p>`).join(""); el.scrollTop=el.scrollHeight; } }
+function last21(roll,txt,ok,crit){ if(!C)return; C.lastRoll=roll; C.lastTxt=txt; C.lastOk=ok; C.lastCrit=crit; C.lastHtml="1"; const dl=document.getElementById("diceLastHost"); if(dl) dl.innerHTML=`<div class="dice-last ${ok?"ok":"fail"} ${crit?"crit":""}"><span class="d20mini">${roll}</span><span>${esc(txt)}</span></div>`; }
+function bars21(){ if(!C)return; const ep=Math.max(0,C.e.hp/C.e.maxhp*100)+"%", hp=Math.max(0,S.hp/maxHP()*100)+"%"; const eb=$("eBarFill"),et=$("eBarTxt"),ff=$("fFoeBar"),fft=$("fFoeTrail"),fh=$("fHeroBar"),fht=$("fHeroTrail"); if(eb)eb.style.width=ep; if(et)et.textContent=`PV enemigo ${Math.max(0,C.e.hp)}/${C.e.maxhp}`; if(ff)ff.style.width=ep; if(fft)fft.style.width=ep; if(fh)fh.style.width=hp; if(fht)fht.style.width=hp; updateHUD(); }
+function float21(el,txt,cls){ if(!el)return; const s=document.createElement("span"); s.className="float-num "+(cls||"dmg"); s.textContent=txt; s.style.left=(34+Math.random()*24)+"%"; s.style.top="4px"; el.appendChild(s); setTimeout(()=>s.remove(),1100); }
+function fx21(kind,toFoe,color){
+  const st=stage21(); if(!st||(typeof SET!=="undefined"&&!SET.anim))return;
+  let fl=st.querySelector(".fx-layer"); if(!fl){fl=document.createElement("div");fl.className="fx-layer";st.appendChild(fl);}
+  const d=document.createElement("div");
+  if(kind==="arco"){ d.className="fx-arrow"; d.innerHTML=`<svg viewBox="0 0 52 14"><line x1="2" y1="7" x2="42" y2="7" stroke="#e9d193" stroke-width="2.5"/><polygon points="40,2 51,7 40,12" fill="#fff"/></svg>`; fl.appendChild(d); setTimeout(()=>d.remove(),420); }
+  else if(kind==="magic"){ d.className="fx-bolt"; fl.appendChild(d); setTimeout(()=>d.remove(),420); }
+  else if(kind==="holy"){ d.className="fx-holy"; fl.appendChild(d); setTimeout(()=>d.remove(),650); }
+  else if(kind==="shock"){ d.className="fx-shockwave"; d.style.left="78%"; d.style.top="52%"; fl.appendChild(d); setTimeout(()=>d.remove(),520); }
+  else if(kind==="shockHero"){ d.className="fx-shockwave"; d.style.left="22%"; d.style.top="52%"; fl.appendChild(d); setTimeout(()=>d.remove(),520); }
+  else { d.className="fx-slash "+(toFoe?"to-foe":"to-hero"); d.innerHTML=`<svg viewBox="0 0 110 90"><path d="M12 72 Q58 8 98 22" fill="none" stroke="${color||"#fff5c0"}" stroke-width="7" stroke-linecap="round"/><path d="M20 78 Q62 20 96 34" fill="none" stroke="#ff9d42" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg>`; fl.appendChild(d); setTimeout(()=>d.remove(),420); }
+}
+function juice21(crit){
+  const st=stage21(); if(!st||(typeof SET!=="undefined"&&!SET.anim))return;
+  if(crit){ st.classList.add("crit-flash"); setTimeout(()=>st.classList.remove("crit-flash"),520); }
+  st.classList.add("hit-stop");
+  setTimeout(()=>{ st.classList.remove("hit-stop"); st.classList.remove("arena-shake"); void st.offsetWidth; st.classList.add("arena-shake"); setTimeout(()=>st.classList.remove("arena-shake"),360); },90);
+}
+
+const _sc21=startCombat;
+startCombat=function(enemyId,opts){
+  _sc21(enemyId,opts);
+  if(!C||!C.e||!S) return;
+  if(S.flags&&enemyId==="serpiente_lago"&&S.flags.serpentWeak){ C.e.hp=Math.max(10,C.e.hp-15); delete S.flags.serpentWeak; }
+  if(S.flags&&enemyId==="dragon_anciano"&&S.flags.bookRead){ C.e.hp=Math.max(20,Math.round(C.e.hp*0.9)); delete S.flags.bookRead; }
+  const df=curDiff(), lvl=S.lvl||1;
+  if(df==="facil"){
+    C.e.hp=Math.max(5,Math.round(C.e.hp*0.85));
+    C.e.def=Math.max(7,C.e.def-1);
+  } else if(df==="dificil"){
+    C.e.hp=Math.max(8,Math.round(C.e.hp*1.42)+(lvl-1)*5);
+    C.e.atk+=2+Math.min(14,Math.floor((lvl-1)*0.6));
+    C.e.def+=1+Math.min(8,Math.floor((lvl-1)/2));
+  } else {
+    C.e.hp=Math.max(6,Math.round(C.e.hp*1.22)+Math.min(45,(lvl-1)*4));
+    C.e.atk+=Math.min(10,Math.floor((lvl-1)*0.4));
+    C.e.def+=Math.min(6,Math.floor((lvl-1)/3));
+  }
+  C.e.maxhp=C.e.hp;
+  const st=stage21(); if(st) st.dataset.eid=String(C.e.id+"_"+C.e.maxhp);
+  bars21();
+};
+
+async function strike21(dmg,txt,crit,fxKind){
+  const w=weaponObj(), cat=w.cat||"espada", rar=w.rarity||"comun";
+  let bDmg=0, extra="";
+  if(cat==="espada") bDmg+=2;
+  if(cat==="lanza"&&(C.round||1)===1){ bDmg+=4; extra=" Tu lanza aprovecha el alcance."; }
+  if(cat==="hacha"&&crit){ bDmg+=Math.floor(dmg*.5); extra=" El hacha hace el crítico devastador."; }
+  if(cat==="daga"&&Math.random()<.5){ bDmg+=rnd(2,4); extra=" La daga envenena la herida."; }
+  if(cat==="arco"&&Math.random()<.25){ bDmg+=Math.floor(dmg*.4); extra=" ¡Segunda flecha por sorpresa!"; }
+  if(rar==="raro") bDmg+=2; if(rar==="epico") bDmg+=4;
+  if(rar==="legendario"){ bDmg+=7; S.hp=Math.min(maxHP(),S.hp+2); extra+=" El arma legendaria te devuelve 2 PV."; }
+  if(cat==="baston") S.mp=Math.min(maxMP(),S.mp+2);
+  if(cat==="maza"&&Math.random()<.3){ C.stunned=true; extra+=" ¡Aturdes al enemigo!"; }
+  if(bDmg>0){ dmg+=bDmg; txt+=` <span class="fx gold">(+${bDmg} por tu ${esc(w.name)})</span>`; }
+  if(extra) txt+=extra;
+
+  C.e.hp-=dmg; log21(txt); bars21();
+  const f=foe21();
+  if(fxKind==="arco"){ fx21("arco",true); await wait21(200); }
+  else if(fxKind==="magic"){ fx21("magic",true); await wait21(240); }
+  else if(fxKind==="holy"){ fx21("holy",true); }
+  else { fx21("slash",true,crit?"#ffe66d":"#fff5c0"); }
+
+  if(f){ f.classList.remove("got-hit"); void f.offsetWidth; f.classList.add("got-hit"); float21(f,(crit?"¡CRÍT! ":"−")+dmg,crit?"crit":"dmg"); }
+  if(crit) fx21("shock");
+  juice21(crit); sfx21(crit?"crit":"hit");
+  await wait21(380);
+  if(C.e.hp>0&&S.companion&&S.companion.kind==="fire"){ const fd=rnd(2,5); C.e.hp-=fd; log21(`<b>${esc(S.companion.name)}</b> escupe fuego: ${fd} de daño extra.`); bars21(); if(f)float21(f,"−"+fd,"dmg"); await wait21(260); }
+  if(C.e.hp>0&&S.ally){ const ad=rnd(3,6); C.e.hp-=ad; log21(`<b>${esc(S.ally.name)}</b> apoya el ataque: ${ad} de daño.`); bars21(); if(f)float21(f,"−"+ad,"dmg"); await wait21(260); }
+  if(C.e.hp<=0){ if(f)f.classList.add("dead"); await wait21(580); winCombat(); return true; }
+  return false;
+}
+
+async function foeTurn21(){
+  if(!C||C.over)return;
+  const e=C.e, df=curDiff();
+  if(C.stunned){ C.stunned=false; log21(`<b>${esc(e.name)}</b> está aturdido y pierde su turno.`); float21(foe21(),"¡Aturdido!","miss"); await wait21(420); C.round=(C.round||1)+1; return; }
+
+  const arm=armorObj().def;
+  const dodgeArm=df==="facil"?arm:Math.floor(arm*0.65);
+  let need=11+dodgeArm+mod("AGI")+(df==="dificil"?-1:0);
+  if(S.companion&&S.companion.kind==="dodge") need+=2;
+
+  const isSpecial=(df!=="facil")&&(C.round||1)>=2&&Math.random()<(df==="dificil"?0.35:0.25);
+  const eroll=d20(), ebonus=Math.floor(e.atk*0.6)+(isSpecial?2:0), etotal=eroll+ebonus;
+  const hit=eroll!==1&&(etotal>=need||eroll===20);
+
+  await window.showD20(eroll,{
+    skin:"enemy",
+    label:(isSpecial?"⚠ Ataque feroz de ":"Ataque de ")+e.name,
+    break:`${eroll} + ${ebonus} = ${etotal} contra tu defensa ${need} · ${hit?`Te alcanza (daño ×${eroll*10}%)`:"Falla"}`,
+    holdMs:1250
+  });
+  last21(eroll,`Enemigo${isSpecial?" (feroz)":""}: ${eroll} + ${ebonus} = ${etotal} vs def. ${need} · ${hit?`golpea (×${eroll*10}%)`:"falla"}`,!hit,false);
+
+  const f=foe21(), h=hero21();
+  if(f){ f.classList.add("windup-f"); await wait21(110); f.classList.remove("windup-f"); f.classList.add("lunge-f"); }
+  await wait21(150);
+
+  if(hit){
+    const raw=e.atk+rnd(0,3);
+    const armMit=df==="facil"?arm:Math.floor(arm*0.7);
+    const minFloor=df==="facil"?1:Math.max(1,Math.ceil(e.atk*0.35));
+    let baseDmg=Math.max(minFloor, raw-armMit);
+    if(isSpecial) baseDmg=Math.round(baseDmg*(df==="dificil"?1.5:1.35));
+    const dmg=Math.max(1,Math.round(baseDmg*eroll/10));
+
+    S.hp-=dmg;
+    fx21("slash",false,isSpecial?"#ff4f38":"#ff8a6b");
+    if(isSpecial) fx21("shockHero");
+    log21(`<b>${esc(e.name)}</b> ${isSpecial?"desata un <b>ataque feroz</b>":"te golpea"} (${eroll}): <span class="fx bad">−${dmg} PV</span>${eroll!==10?` <span class="fx gold">(dado ${eroll} = ${eroll*10}%)</span>`:""}.`);
+    if(h){ h.classList.remove("got-hit"); void h.offsetWidth; h.classList.add("got-hit"); float21(h,(isSpecial?"¡FEROZ! ":"−")+dmg,"hurt"); }
+    juice21(isSpecial||eroll===20); sfx21(isSpecial?"crit":"hit"); bars21();
+    await wait21(340); if(f)f.classList.remove("lunge-f");
+    if(S.hp<=0){ loseCombat(); return; }
+  } else {
+    if(h){ h.classList.remove("dodging"); void h.offsetWidth; h.classList.add("dodging"); float21(h,"¡Esquiva!","miss"); }
+    log21(`<b>${esc(e.name)}</b> ataca (${eroll}) y lo esquivas por un palmo.`);
+    sfx21("miss");
+    await wait21(320); if(f)f.classList.remove("lunge-f");
+  }
+  C.round=(C.round||1)+1;
+}
+
+window.playerAttack=async function(){
+  if(!C||C.over||C.busy)return;
+  C.busy=true;
+  document.querySelectorAll(".combat-grid button").forEach(b=>b.disabled=true);
+  try{
+    if(S.luck===undefined)S.luck=1; if(S.streak===undefined)S.streak=0; if(!S.flags)S.flags={};
+    const stat=atkStat(), w=weaponObj(), cat=w.cat||"espada";
+    let r1=d20(), r2=d20(), roll=r1, shown=null;
+    if(S.flags.advNext){ roll=Math.max(r1,r2); shown=r1+" y "+r2+" → "+roll+" (ventaja)"; delete S.flags.advNext; }
+    let rerolled=false;
+    if(roll===1&&S.trait==="suertudo"&&S.flags.rerollDay!==S.day){ S.flags.rerollDay=S.day; rerolled=true; roll=d20(); }
+    let bonus=mod(stat)+Math.floor(w.dmg/3); if((S.streak||0)>=2) bonus+=2;
+    const total=roll+bonus, crit=roll===20, fumble=roll===1;
+    const hit=!fumble&&(total>=C.e.def||crit);
+
+    await window.showD20(roll,{
+      label:`Tu ataque con ${w.name}${shown?" · ventaja":rerolled?" · ¡Suerte repitió el 1!":""}`,
+      break:`${shown?shown+" · ":""}${roll} ${bonus>=0?"+":""}${bonus} = ${total} contra Defensa ${C.e.def} · ${crit?"¡CRÍTICO! (daño ×200%)":fumble?"1 natural… ataque perdido":hit?`¡Impacta! (daño ×${roll*10}%)`:"Falla"}`,
+      holdMs:1400, rolls:shown?[r1,r2]:null
+    });
+    last21(roll,`Tu ataque: ${roll} ${bonus>=0?"+":""}${bonus} = ${total} vs def. ${C.e.def} · ${crit?"¡CRÍTICO! ×200%":hit?`impacta (×${roll*10}%)`:"falla"}`,hit,crit);
+
+    const h=hero21(), f=foe21();
+    if(h&&cat!=="arco"){ h.classList.add("windup-h"); await wait21(100); h.classList.remove("windup-h"); h.classList.add("lunge-h"); }
+    else if(h){ h.classList.add("windup-h"); await wait21(110); h.classList.remove("windup-h"); }
+    await wait21(130);
+
+    if(fumble){
+      S.streak=(S.streak||0)+1; S.luck=Math.min(5,S.luck+1); S.flags.fumbleNext=true;
+      log21("Tiras un <b>1 natural</b>. Pierdes el ataque de forma espectacular. +1 Inspiración.");
+      if(f) float21(f,"¡Pifia!","miss");
+      sfx21("miss"); await wait21(300); if(h)h.classList.remove("lunge-h");
+    } else if(hit){
+      if(crit){ S.luck=Math.min(5,S.luck+1); S.flags.advNext=true; }
+      S.streak=0;
+      const dmg=Math.max(1,Math.round((w.dmg+Math.max(0,mod(stat))+rnd(0,3))*roll/10));
+      const dead=await strike21(dmg,`Atacas (${roll}) e impactas${crit?" ¡CRÍTICO!":""}: <b>${dmg} de daño</b>${roll!==10?` <span class="fx gold">(dado ${roll} = ${roll*10}%)</span>`:""}.`,crit,cat==="arco"?"arco":"slash");
+      if(h)h.classList.remove("lunge-h");
+      if(dead) return;
+    } else {
+      S.streak=(S.streak||0)+1;
+      if(f){ f.classList.remove("dodging"); void f.offsetWidth; f.classList.add("dodging"); float21(f,"¡Falla!","miss"); }
+      log21(`Atacas (${roll} contra defensa ${C.e.def}) y fallas por un palmo.${S.streak>=2?" Llevas "+S.streak+" fallos: +2 en tu próxima tirada.":""}`);
+      sfx21("miss"); await wait21(300); if(h)h.classList.remove("lunge-h");
+    }
+    await foeTurn21();
+  }catch(err){ console.error("Combate v21:",err); }
+  finally{ if(C)C.busy=false; if(C&&!C.over)renderCombat(); }
+};
+
+window.useSkill=async function(){
+  if(!C||C.over||C.busy)return;
+  const cost=(S.cls==="mago"||S.cls==="clerigo")?5:4;
+  if(S.mp<cost)return;
+  C.busy=true;
+  document.querySelectorAll(".combat-grid button").forEach(b=>b.disabled=true);
+  try{
+    S.mp-=cost; updateHUD();
+    const roll=d20(), mult=Math.max(0.5, roll/10), pct=Math.round(mult*100);
+    await window.showD20(roll,{skin:"skill",label:`Canalizas: ${CLASSES[S.cls].skill}`,break:`d20 = ${roll} · potencia ×${pct}%${roll===20?" · ¡CRÍTICO!":""}`,holdMs:1250});
+    last21(roll,`${CLASSES[S.cls].skill}: d20 = ${roll} (×${pct}%)`,true,roll===20);
+
+    const h=hero21();
+    if(h){ h.classList.add("casting"); setTimeout(()=>h.classList.remove("casting"),560); }
+    sfx21("magic"); await wait21(190);
+
+    let dead=false;
+    if(S.cls==="guerrero"){
+      if(h)h.classList.add("lunge-h");
+      const dmg=Math.max(1,Math.round((Math.floor(weaponObj().dmg*1.8)+Math.max(0,mod("FUE"))+rnd(1,4))*mult));
+      dead=await strike21(dmg,`<b>Golpe brutal</b> (${roll} → ×${pct}%): ¡<b>${dmg} de daño</b>!`,roll===20,"slash");
+      if(h)h.classList.remove("lunge-h");
+    } else if(S.cls==="picaro"){
+      if(h)h.classList.add("lunge-h");
+      const dmg=Math.max(1,Math.round((weaponObj().dmg+Math.max(0,mod("AGI"))+rnd(3,7))*mult));
+      dead=await strike21(dmg,`<b>Puñalada sombría</b> (${roll} → ×${pct}%): <b>${dmg} de daño</b> seguro.`,roll===20,"slash");
+      if(h)h.classList.remove("lunge-h");
+    } else if(S.cls==="mago"){
+      const dmg=Math.max(1,Math.round((rnd(10,16)+Math.max(0,mod("INT"))+(S.lvl>10?6:0))*mult));
+      dead=await strike21(dmg,`<b>Bola de fuego</b> (${roll} → ×${pct}%): <b>${dmg} de daño</b> que ignora defensas.`,roll===20,"magic");
+    } else {
+      const dmg=Math.max(1,Math.round((rnd(6,10)+Math.max(0,mod("CAR")))*mult)), heal=Math.max(2,Math.round(rnd(5,9)*mult));
+      S.hp=Math.min(maxHP(),S.hp+heal);
+      if(h)float21(h,"+"+heal,"heal");
+      dead=await strike21(dmg,`<b>Luz sagrada</b> (${roll} → ×${pct}%): <b>${dmg} de daño</b> y te curas ${heal} PV.`,roll===20,"holy");
+    }
+    if(dead) return;
+    await foeTurn21();
+  }finally{ if(C)C.busy=false; if(C&&!C.over)renderCombat(); }
+};
+
+window.usePotion=async function(){
+  if(!C||C.over||C.busy)return;
+  C.busy=true;
+  document.querySelectorAll(".combat-grid button").forEach(b=>b.disabled=true);
+  try{
+    let healed=0;
+    if((S.items.pocion||0)>0){S.items.pocion--;healed=18;log21(`Bebes una poción: <b>+18 PV</b>.`);}
+    else if((S.items.pocion_m||0)>0){S.items.pocion_m--;healed=40;log21(`Bebes una poción mayor: <b>+40 PV</b>.`);}
+    else if((S.items.pocion_x||0)>0){S.items.pocion_x--;healed=80;log21(`Bebes una poción suprema: <b>+80 PV</b>.`);}
+    if(healed){
+      S.hp=Math.min(maxHP(),S.hp+healed);
+      const h=hero21();
+      if(h){h.classList.add("healing");setTimeout(()=>h.classList.remove("healing"),700);float21(h,"+"+healed,"heal");}
+      sfx21("potion"); bars21();
+    }
+    await wait21(520);
+    await foeTurn21();
+  }finally{ if(C)C.busy=false; if(C&&!C.over)renderCombat(); }
+};
+
+window.tryFlee=async function(){
+  if(!C||C.over||C.busy)return;
+  C.busy=true;
+  document.querySelectorAll(".combat-grid button").forEach(b=>b.disabled=true);
+  try{
+    const r=doCheck("AGI",11,{skin:"flee"});
+    last21(r.roll,`Huida: ${r.total} contra DC 11 · ${r.ok?"escapas":"te cortan el paso"}`,r.ok,false);
+    await wait21(1760);
+    if(r.ok){
+      pendingNotes.push(r.html+`<p><span class="fx good">Escapas por los pelos. El camino te da otra oportunidad.</span></p>`);
+      C=null; fx.day(1); homeScene(); return;
+    }
+    log21(`Intentas huir (${r.total} contra DC 11) y te corta el paso.`);
+    await foeTurn21();
+  }finally{ if(C)C.busy=false; if(C&&!C.over)renderCombat(); }
+};
+
+console.log("%c🌟 Vida de Aventurero — v21 activa: NPCs en escenario, Bestiario, Audio cálido, Creador fijo y Combate equilibrado","color:#a5761f;font-weight:bold;font-size:13px");
 })();
 </script>
 </body>

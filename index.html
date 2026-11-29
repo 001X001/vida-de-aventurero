@@ -6292,11 +6292,131 @@ console.log("%c✨ Vida de Aventurero — Motor visual v7 activo","color:#a5761f
 })();
 </script>
 
-<!-- VERSION_FUSION_v6v7_20261129 -->
+<!-- VERSION_FUSION_v6v7_AUDIOv8_20261129 -->
 <style>
 #version-footer{position:fixed;left:0;right:0;bottom:0;z-index:9999;text-align:center;font-size:12px;font-weight:700;color:#a5761f;background:rgba(251,244,223,.92);border-top:1px solid #c9b183;padding:6px 8px;pointer-events:none}
 </style>
-<div id="version-footer">Vida de Aventurero · VERSION_FUSION_v6v7_20261129 · 50 capítulos · Claude v6 + Gemini v7</div>
+<div id="version-footer">Vida de Aventurero · VERSION_FUSION_v6v7_AUDIOv8_20261129 · 50 capítulos · Claude v6 + Gemini v7 + Audio v8</div>
+
+
+<style>
+/* Audio v8: sin cambios visuales, solo pie de versión actualizado por JS si hace falta */
+</style>
+<script>
+/* ===== AUDIO v8: mezcla profesional, reverb, variación y ambiente =====
+   Basado en: bus único con high-pass 35Hz + compresor (-16dB, ratio 4, knee 10, attack 4ms, release 200ms)
+   + limitador (-3dB, ratio 20) + soft-clipper; buses separados música/SFX/ambiente;
+   SFX por capas con variación de tono ±7% y volumen ±15%; música con humanización,
+   reverb/delay, crossfade entre zonas y stingers. Sin archivos de audio, todo WebAudio. */
+(function(){
+"use strict";
+let BUS=null;
+function safetyCurve(k){const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=x<=0.8?x:0.8+(x-0.8)*0.35;}return c;}
+function buildBus(){
+  if(!window.AC||BUS)return;
+  try{
+    const ctx=AC;
+    const busIn=ctx.createGain();
+    const hp=ctx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=35;
+    const comp=ctx.createDynamicsCompressor();
+    comp.threshold.value=-16; comp.ratio.value=4; comp.knee.value=10; comp.attack.value=0.004; comp.release.value=0.2;
+    const lim=ctx.createDynamicsCompressor();
+    lim.threshold.value=-3; lim.ratio.value=20; lim.attack.value=0.002; lim.release.value=0.1;
+    const clip=ctx.createWaveShaper(); clip.curve=safetyCurve();
+    const out=ctx.createGain(); out.gain.value=0.9;
+    busIn.connect(hp); hp.connect(comp); comp.connect(lim); lim.connect(clip); clip.connect(out); out.connect(ctx.destination);
+    // Reverb: impulso generado, decaimiento 1.8s
+    const len=Math.floor(ctx.sampleRate*1.8), imp=ctx.createBuffer(2,len,ctx.sampleRate);
+    for(let ch=0;ch<2;ch++){const d=imp.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.5);}
+    const verb=ctx.createConvolver(); verb.buffer=imp;
+    const verbGain=ctx.createGain(); verbGain.gain.value=0.22;
+    verb.connect(verbGain); verbGain.connect(busIn);
+    // Delay 0.27s con feedback
+    const dly=ctx.createDelay(1); dly.delayTime.value=0.27;
+    const fb=ctx.createGain(); fb.gain.value=0.32;
+    const dlyGain=ctx.createGain(); dlyGain.gain.value=0.16;
+    dly.connect(fb); fb.connect(dly); dly.connect(dlyGain); dlyGain.connect(busIn);
+    // Ambiente: ruido loop + LFO
+    const amb=ctx.createGain(); amb.gain.value=0.0; amb.connect(busIn);
+    const nlen=ctx.sampleRate*2, nbuf=ctx.createBuffer(1,nlen,ctx.sampleRate), nd=nbuf.getChannelData(0);
+    for(let i=0;i<nlen;i++)nd[i]=Math.random()*2-1;
+    const ambSrc=ctx.createBufferSource(); ambSrc.buffer=nbuf; ambSrc.loop=true;
+    const ambF=ctx.createBiquadFilter(); ambF.type="lowpass"; ambF.frequency.value=420;
+    const lfo=ctx.createOscillator(); lfo.frequency.value=0.11;
+    const lfoG=ctx.createGain(); lfoG.gain.value=0.02;
+    lfo.connect(lfoG); lfoG.connect(amb.gain);
+    ambSrc.connect(ambF); ambF.connect(amb); ambSrc.start(); lfo.start();
+    // Re-rutear buses existentes al bus maestro
+    try{ if(window.masterSfx){masterSfx.disconnect(); masterSfx.connect(busIn);} }catch(e){}
+    try{ if(window.masterMus){masterMus.disconnect(); masterMus.connect(busIn);} }catch(e){}
+    BUS={busIn,verb,dly,amb,ambF,out};
+    window.__AUDIO_V8__=BUS;
+  }catch(e){/* sin bus, el juego sigue sonando como antes */}
+}
+const _ea=ensureAudio;
+ensureAudio=function(){ _ea(); buildBus(); };
+if(window.AC) buildBus();
+// Ducking: al sonar un SFX, la música baja un momento y vuelve
+let duckUntil=0;
+function duck(){ if(!BUS||!window.masterMus)return; const t=AC.currentTime; try{ masterMus.gain.cancelScheduledValues(t); masterMus.gain.setTargetAtTime(SET.musicVol*0.5*0.55,t,0.05); masterMus.gain.setTargetAtTime(SET.music?SET.musicVol*0.5:0,t+0.25,0.12);}catch(e){} }
+// tone() con variación, ataque anti-clic y envío a reverb
+const _tone=tone;
+tone=function(f,d,type,g,slideTo,when){
+  if(!AC||!SET.sfx)return;
+  const vf=f*(1+(Math.random()-0.5)*0.14), vg=(g||0.18)*(1+(Math.random()-0.5)*0.3);
+  duck();
+  const t=AC.currentTime+(when||0), o=AC.createOscillator(), gn=AC.createGain();
+  o.type=type||"sine"; o.frequency.setValueAtTime(vf,t);
+  if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo*(1+(Math.random()-0.5)*0.1)),t+d);
+  gn.gain.setValueAtTime(0.0001,t); gn.gain.linearRampToValueAtTime(vg,t+0.01); gn.gain.exponentialRampToValueAtTime(0.001,t+d);
+  o.connect(gn); gn.connect(masterSfx);
+  if(BUS){ const send=AC.createGain(); send.gain.value=0.18; gn.connect(send); send.connect(BUS.verb); }
+  o.start(t); o.stop(t+d+0.02);
+};
+// noiseBurst con variación de filtro y volumen
+const _noise=noiseBurst;
+noiseBurst=function(d,g,when){
+  if(!AC||!SET.sfx)return;
+  duck();
+  const t=AC.currentTime+(when||0), len=Math.max(1,AC.sampleRate*d), buf=AC.createBuffer(1,len,AC.sampleRate), ch=buf.getChannelData(0);
+  for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*(1-i/len);
+  const src=AC.createBufferSource(); src.buffer=buf;
+  const gn=AC.createGain(); gn.gain.value=(g||0.15)*(1+(Math.random()-0.5)*0.3);
+  const fl=AC.createBiquadFilter(); fl.type="lowpass"; fl.frequency.value=900*(1+(Math.random()-0.5)*0.4);
+  src.connect(fl); fl.connect(gn); gn.connect(masterSfx); src.start(t);
+};
+// SFX por capas: base grave + detalle medio + acento agudo
+function layeredHit(){ tone(70,0.16,"sine",0.22,45); noiseBurst(0.12,0.18); tone(2500,0.05,"sine",0.06); }
+const _hit=SFX.hit, _crit=SFX.crit, _magic=SFX.magic;
+SFX.hit=function(){ layeredHit(); _hit(); };
+SFX.crit=function(){ layeredHit(); tone(90,0.3,"sawtooth",0.22,45); tone(880,0.2,"square",0.1,1400,0.02); tone(1760,0.25,"sine",0.08,2400,0.05); };
+SFX.magic=function(){ tone(220,0.35,"sine",0.14,980); tone(330,0.3,"triangle",0.1,1320,0.05); tone(660,0.4,"sine",0.06,1980,0.1); };
+// mOsc con humanización: jitter de tiempo ±8ms, velocidad ±12%, envío a reverb/delay
+const _mOsc=mOsc;
+mOsc=function(f,t,dur,type,vol,attack){
+  if(!AC)return;
+  const jt=t+(Math.random()-0.5)*0.016, vv=vol*(1+(Math.random()-0.5)*0.24);
+  const o=AC.createOscillator(), g=AC.createGain();
+  o.type=type; o.frequency.setValueAtTime(f,jt);
+  g.gain.setValueAtTime(0.0001,jt); g.gain.exponentialRampToValueAtTime(Math.max(0.001,vv),jt+(attack||0.03));
+  g.gain.exponentialRampToValueAtTime(0.0001,jt+dur);
+  o.connect(g); g.connect(masterMus);
+  if(BUS){ const s1=AC.createGain(); s1.gain.value=0.20; g.connect(s1); s1.connect(BUS.verb);
+           const s2=AC.createGain(); s2.gain.value=(type==="sine"?0.12:0.05); g.connect(s2); s2.connect(BUS.dly); }
+  o.start(jt); o.stop(jt+dur+0.05);
+};
+// Ambiente por zona: viento en bosque, fuego en taberna/volcán, agua en puerto/lago
+const _msz=musSetZone;
+musSetZone=function(z){ _msz(z); if(!BUS)return; try{ const map={bosque:0.05,taberna:0.04,volcan:0.05,puerto:0.06,lago:0.06,mazmorra:0.03,noche:0.03}; const v=map[z]||0.015; BUS.amb.gain.setTargetAtTime(v,AC.currentTime,1.5); BUS.ambF.frequency.setTargetAtTime(z==="bosque"?500:z==="taberna"?300:420,AC.currentTime,1.5);}catch(e){} };
+// Crossfade suave al cambiar de pista
+const _pick=musPick;
+musPick=function(){ if(BUS&&window.masterMus){ try{ const t=AC.currentTime; masterMus.gain.setTargetAtTime(0.0001,t,0.15); setTimeout(()=>{ if(masterMus) masterMus.gain.setTargetAtTime(SET.music?SET.musicVol*0.5:0,AC.currentTime,0.4); },700);}catch(e){} } _pick(); };
+// Stinger corto al entrar en combate con jefe
+const _sc=startCombat;
+startCombat=function(id,opts){ _sc(id,opts); if(BOSS_IDS&&BOSS_IDS[id]){ tone(196,0.5,"sawtooth",0.1,98); tone(294,0.5,"sawtooth",0.08,147,0.08); } };
+console.log("%c🎵 Vida de Aventurero — Audio v8 activo","color:#a5761f;font-weight:bold;font-size:13px");
+})();
+</script>
 
 </body>
 </html>

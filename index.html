@@ -1661,7 +1661,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.12 · 50 capítulos · v23.12</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.13 · 50 capítulos · v23.13</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -6811,6 +6811,7 @@ try{
   talkNPC=function(id){
     _talk(id);
     try{
+      if(typeof window!=="undefined"&&window.V21_NPCS&&window.V21_NPCS[id]) return;
       const body=document.querySelector(".scene-body"); if(!body) return;
       const h=body.querySelector("h2"); if(h) h.insertAdjacentHTML("afterend", npcCard(id));
     }catch(e){}
@@ -10166,6 +10167,7 @@ const V21_NPCS={
   escriba:{name:"El Escriba del Alba",role:"Corrector del mundo",outfitDesc:"Túnica ceremonial blanca y oro con pluma suprema.",
     cfg:{cls:"mago",gender:"hombre",weaponCat:"baston",look:{skin:"claro",hair:"corto",hairColor:"rubio",eyes:"ambar",outfit:"luz",cloak:"capa",trimColor:"oro",accessory:"amuleto"}}}
 };
+window.V21_NPCS=V21_NPCS;
 
 function drawNPCSVG(id){
   const n=V21_NPCS[id]; if(!n) return "";

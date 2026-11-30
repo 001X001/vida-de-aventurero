@@ -997,7 +997,7 @@ function travel(){
 }
 function eventEnd(ev){
   renderScene({cap:"El camino",art:ev.art,title:ev.title,html:`<p>El camino continúa, y tú con él. Cada paso escribe una línea más de tu historia.</p>`,
-   choices:[{t:"Seguir el camino",primary:true,fn:homeScene},{t:"Ir a Piedralta",fn:townScene,disabled:!S.city}]});
+   choices:[{t:"Seguir el camino",primary:true,fn:travel},{t:"Ir a Piedralta",fn:townScene,disabled:!S.city}]});
 }
 
 /* ================= FICHAS (SHEETS) ================= */
@@ -1661,7 +1661,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.13 · 50 capítulos · v23.13</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.14 · 50 capítulos · v23.14</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});

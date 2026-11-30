@@ -1660,7 +1660,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.10 · 50 capítulos · v23.10</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.11 · 50 capítulos · v23.11</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -11575,31 +11575,34 @@ window.gearShopScene=function(tab){
     return `<div class="gear-slot ${it?"on":""}">${gearIconSVG(sl,rc)}<small>${esc(GEAR_SLOTS[sl].label)}</small><b>${it?esc(it.name):esc(GEAR_SLOTS[sl].empty)}</b></div>`;
   }).join("")}</div>`;
 
-  const ch=list.map(it=>{
+  const grid=list.map(it=>{
     const own=!!S.ownedGear[it.id], eq=S.gear[it.slot]===it.id;
     const [rName,rCol]=GEAR_RAR[it.rarity]||["Común","#8a8378"];
-    return {
-      t:`${it.name}${eq?" · Equipado ✓":own?" · En tu mochila":` · ${it.price} oro`}`,
-      sub:`[${rName} · ${GEAR_SLOTS[it.slot].label}] ${it.desc}`,
-      disabled:eq||(!own&&S.gold<it.price),
-      fn:()=>{
-        if(own){ equipGear(it.id); }
-        else { fx.gold(-it.price); giveGear(it.id,true); pendingNotes.push(`<span class="fx gold">Compras y equipas: ${esc(it.name)}.</span>`); }
-        gearShopScene(tab);
-      }
-    };
-  });
-  ch.unshift({t:"Volver al mercado",fn:marketScene});
+    const cant=!own&&S.gold<it.price;
+    return `<button type="button" class="mk-card ${eq||cant?"off":""}" ${eq||cant?"disabled":""} onclick="buyGearItem('${it.id}','${tab}')"><span class="mk-ic">${gearIconSVG(it.slot,rCol)}</span><span class="mk-name" style="color:${rCol}">${esc(it.name)}</span><span class="mk-rar">${rName} · ${esc(GEAR_SLOTS[it.slot].label)}</span><span class="mk-stat">${esc(it.desc)}</span><span class="mk-price">${it.price} oro</span>${eq?`<span class="mk-badge">Equipado ✓</span>`:own?`<span class="mk-badge">En tu mochila · Equipar</span>`:cant?`<span class="mk-badge off">No te alcanza</span>`:""}</button>`;
+  }).join("");
 
   renderScene({
     cap:"Mercado · Joyería y Reliquias",
     art:"mercado",
     title:"Accesorios y equipo adicional",
-    html:`<p>Bruna saca un cofre forrado de terciopelo: <span class="flavor">«Espada y armadura paran golpes, pero un buen anillo o amuleto gana combates. Llevas <b>${S.gold} de oro</b>.»</span></p>${eqHtml}${slotBar}`,
-    choices:ch
+    html:`<p>Bruna saca un cofre forrado de terciopelo: <span class="flavor">«Espada y armadura paran golpes, pero un buen anillo o amuleto gana combates. Llevas <b>${S.gold} de oro</b>.»</span></p>${eqHtml}${slotBar}<div class="mk-grid">${grid}</div>`,
+    choices:[{t:"Volver al mercado",fn:marketScene}]
   });
 
   document.querySelectorAll("[data-gt]").forEach(b=>b.addEventListener("click",()=>gearShopScene(b.dataset.gt)));
+};
+
+window.buyGearItem=function(id,tab){
+  try{
+    const it=gearObj(id); if(!it) return;
+    const own=!!S.ownedGear[it.id], eq=S.gear[it.slot]===it.id;
+    if(eq) return;
+    if(!own&&S.gold<it.price) return;
+    if(own){ equipGear(it.id); }
+    else { fx.gold(-it.price); giveGear(it.id,true); pendingNotes.push(`<span class="fx gold">Compras y equipas: ${esc(it.name)}.</span>`); }
+    gearShopScene(tab||"all");
+  }catch(e){}
 };
 
 const _market23=window.marketScene;

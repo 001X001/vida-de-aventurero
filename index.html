@@ -1538,7 +1538,7 @@ function jobsScene(){
 function houseScene(){
   if(!S.flags.house){
     renderScene({cap:"Piedralta",art:"ciudad",title:"Una casa con tu nombre",
-     html:`<p>Se vende la casa de la calle del Alba: dos plantas, chimenea, un limonero terco y vistas a los tejados azules. Precio: <b>800 de oro</b>. Con casa, descansar en la taberna deja de ser tu única cama… y tu hogar cura el doble.</p>`,
+     html:`<p>Se vende la casa de la calle del Alba: dos plantas, chimenea, un limonero terco y vistas a los tejados azules. Precio: <b>800 de oro</b>. Con casa, descansar en la taberna deja de ser tu única cama… y tu hogar cura el doble. En tu cocina, una ración rinde como una comida de verdad.</p>`,
      choices:[
       {t:"Comprar la casa · 800 oro",disabled:S.gold<800,primary:true,fn:()=>{fx.gold(-800);S.flags.house=true;unlock("b4");checkFullHeart();pendingNotes.push(`<span class="fx gold"><b>¡La casa es tuya!</b> Las llaves pesan como una pequeña victoria.</span>`);houseScene();}},
       {t:"Seguir soñando (volver)",fn:townScene}]});
@@ -1549,6 +1549,7 @@ function houseScene(){
    choices:[
     {t:"Descansar en casa (gratis)",sub:"Restaura PV y PM · pasa 1 día · incuba el huevo",fn:()=>{const hp0=S.hp;S.hp=maxHP();S.mp=maxMP();fx.day(1);if(S.flags.egg&&!S.companion){S.eggDays++;if(S.eggDays>=3){const comp=pickOne(COMPANIONS);S.companion=comp;delete S.flags.egg;unlock("a6");pendingNotes.push(`<span class="fx gold"><b>¡El huevo eclosiona en tu chimenea!</b> Llega <b>${esc(comp.name)}</b>. ${esc(comp.perk)}</span>`);}}pendingNotes.push(`<span class="fx good">Duermes en tu cama. Nada cura como lo propio.</span>`);houseScene();}},
     {t:"Cocinar algo memorable",sub:"Recuperas 10 PV · buen humor garantizado",fn:()=>{fx.heal(10);pendingNotes.push(`<span class="fx good">Tu guiso sale de portada de crónica gastronómica: +10 PV.</span>`);houseScene();}},
+    {t:"Comer en tu cocina",sub:(S.items.racion||0)>0?"Gasta 1 ración de la mochila · Hambre +60 · +10 PV":"Necesitas una ración en la mochila",disabled:(S.items.racion||0)<=0,fn:()=>{S.items.racion--;window.addHunger(60);fx.heal(10);pendingNotes.push(`<span class="fx good">Cocinas con calma en tu chimenea: la ración sabe a hogar. Hambre +60 · +10 PV.</span>`);houseScene();}},
     {t:"Salir a la ciudad",fn:townScene}]});
 }
 function dungeonScene(){
@@ -1660,7 +1661,7 @@ function settingsSheet(){
    <div class="set-row"><div><label>Tamaño del texto</label><small>${SET.font}px</small></div><input type="range" id="setFont" min="15" max="20" step="1" value="${SET.font}"></div>
    <div class="set-row"><div><label>Versión de la app</label><small>Edición Completa · v${APP_VERSION}</small></div><small style="text-align:right;font-weight:700;color:var(--ink-soft)">${esc(appStatusText())}</small></div>
    <div class="update-box"><b>Actualizar app</b><small id="updateStatus">Busca la versión más nueva del juego, limpia la caché vieja y recarga. Funciona como en tu app de calorías: tras abrirlo una vez con internet, el juego queda guardado y sirve offline. Ojo: al recargar se cierran las ranuras de guardado de esta sesión, así que descarga tu partida en .json antes si quieres conservarla.</small><button class="big-btn" id="btnUpdateApp" onclick="updateApp()">Actualizar app</button></div>
-   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.11 · 50 capítulos · v23.11</div>
+   <div style="text-align:center;margin:14px 0 4px;font-size:11px;font-weight:700;color:var(--ink-soft);word-break:break-all;overflow-wrap:anywhere;line-height:1.4">Vida de Aventurero · v23.12 · 50 capítulos · v23.12</div>
    <button class="big-btn" onclick="closeSheet()">Listo</button>`);
   $("setMusic").addEventListener("change",e=>{SET.music=e.target.checked;ensureAudio();applySettings();});
   $("setSfx").addEventListener("change",e=>{SET.sfx=e.target.checked;applySettings();if(SET.sfx)SFX.coin();});
@@ -1866,6 +1867,7 @@ function addSanity(n,quiet){
   if(!quiet&&v>=6)pendingNotes.push(`<span class="fx good">Tu mente se aclara. Cordura ${S.sanity}/100.</span>`);
 }
 function addHunger(n){ ensureSys(); S.hunger=Math.max(0,Math.min(100,S.hunger+n)); }
+window.addHunger=addHunger;
 function addRep(k,n){ ensureSys(); S.rep[k]=Math.max(0,Math.min(100,(S.rep[k]||0)+n)); }
 function collect(id){
   ensureSys(); if(S.collection[id])return false;
